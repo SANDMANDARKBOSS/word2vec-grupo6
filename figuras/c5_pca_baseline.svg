@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="560" viewBox="0 0 760 560">
+<rect width="100%" height="100%" fill="white"/>
+<text x="380.0" y="36" text-anchor="middle" font-family="Arial" font-size="20">PCA 2D de palabras ancla (baseline 25 %, semilla 11)</text>
+<line x1="90" y1="470" x2="670" y2="470" stroke="#303846"/>
+<line x1="90" y1="90" x2="90" y2="470" stroke="#303846"/>
+<text x="380.0" y="536" text-anchor="middle" font-family="Arial" font-size="14">Componente principal 1</text>
+<text transform="translate(26 280.0) rotate(-90)" text-anchor="middle" font-family="Arial" font-size="14">Componente principal 2</text>
+<circle cx="469.8" cy="254.5" r="6" fill="#1769aa"/>
+<text x="478.8" y="246.5" font-family="Arial" font-size="14">estudiante</text>
+<circle cx="670.0" cy="191.0" r="6" fill="#1769aa"/>
+<text x="679.0" y="183.0" font-family="Arial" font-size="14">docente</text>
+<circle cx="652.1" cy="470.0" r="6" fill="#1769aa"/>
+<text x="661.1" y="462.0" font-family="Arial" font-size="14">universidad</text>
+<circle cx="90.0" cy="325.7" r="6" fill="#1769aa"/>
+<text x="99.0" y="317.7" font-family="Arial" font-size="14">investigación</text>
+<circle cx="467.1" cy="90.0" r="6" fill="#1769aa"/>
+<text x="476.1" y="82.0" font-family="Arial" font-size="14">aprendizaje</text>
+</svg>

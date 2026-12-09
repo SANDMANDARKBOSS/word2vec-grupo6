@@ -14,7 +14,7 @@ Implementación desde cero en Python (NumPy puro) del modelo **Word2Vec (*skip-g
 | Alejandro Villena | Metodología CRISP-ML(Q), discusión y conclusiones, integración del informe en LaTeX |
 | Jhonatan Guanulema | Estructura del repositorio y README, corpus normativo ESPOCH–CES y preprocesamiento, pruebas unitarias (`pytest`) y conteo de parámetros (C4) |
 | Sariri Saransig | Implementación desde cero de `Word2VecPropio` en NumPy (C3) |
-| Dennis Guallinas | Experimentación controlada con semillas y evaluación de analogías (C5) |
+| Dennis Uquillas | Experimentación controlada con semillas y evaluación de analogías (C5) |
 | Sebastián Yambay | Simulador interactivo en Streamlit y cuaderno de demostración (C6) |
 
 ## Estructura del repositorio
