@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+<rect width="100%" height="100%" fill="white"/>
+<text x="480.0" y="42" text-anchor="middle" font-family="Arial" font-size="22">C5: efecto de muestras negativas k</text>
+<line x1="105" y1="405.0" x2="930" y2="405.0" stroke="#d9dee7"/>
+<text x="91" y="410.0" text-anchor="end" font-family="Arial" font-size="14">0.0</text>
+<line x1="105" y1="342.4" x2="930" y2="342.4" stroke="#d9dee7"/>
+<text x="91" y="347.4" text-anchor="end" font-family="Arial" font-size="14">0.2</text>
+<line x1="105" y1="279.8" x2="930" y2="279.8" stroke="#d9dee7"/>
+<text x="91" y="284.8" text-anchor="end" font-family="Arial" font-size="14">0.4</text>
+<line x1="105" y1="217.2" x2="930" y2="217.2" stroke="#d9dee7"/>
+<text x="91" y="222.2" text-anchor="end" font-family="Arial" font-size="14">0.6</text>
+<line x1="105" y1="154.6" x2="930" y2="154.6" stroke="#d9dee7"/>
+<text x="91" y="159.6" text-anchor="end" font-family="Arial" font-size="14">0.8</text>
+<line x1="105" y1="92.0" x2="930" y2="92.0" stroke="#d9dee7"/>
+<text x="91" y="97.0" text-anchor="end" font-family="Arial" font-size="14">1.0</text>
+<line x1="105" y1="92" x2="105" y2="405" stroke="#303846"/>
+<line x1="105" y1="405" x2="930" y2="405" stroke="#303846"/>
+<text transform="translate(28 248.5) rotate(-90)" text-anchor="middle" font-family="Arial" font-size="15">Exactitud top-1 de analogías (media ± DE)</text>
+<text x="517.5" y="518" text-anchor="middle" font-family="Arial" font-size="15">Muestras negativas K</text>
+<text x="140.0" y="433" text-anchor="middle" font-family="Arial" font-size="14">1</text>
+<line x1="140.0" y1="405.0" x2="140.0" y2="405.0" stroke="#1769aa" stroke-width="2"/>
+<line x1="133.0" y1="405.0" x2="147.0" y2="405.0" stroke="#1769aa" stroke-width="2"/>
+<line x1="133.0" y1="405.0" x2="147.0" y2="405.0" stroke="#1769aa" stroke-width="2"/>
+<text x="517.5" y="433" text-anchor="middle" font-family="Arial" font-size="14">5</text>
+<line x1="517.5" y1="405.0" x2="517.5" y2="405.0" stroke="#1769aa" stroke-width="2"/>
+<line x1="510.5" y1="405.0" x2="524.5" y2="405.0" stroke="#1769aa" stroke-width="2"/>
+<line x1="510.5" y1="405.0" x2="524.5" y2="405.0" stroke="#1769aa" stroke-width="2"/>
+<text x="895.0" y="433" text-anchor="middle" font-family="Arial" font-size="14">15</text>
+<line x1="895.0" y1="396.9" x2="895.0" y2="405.0" stroke="#1769aa" stroke-width="2"/>
+<line x1="888.0" y1="396.9" x2="902.0" y2="396.9" stroke="#1769aa" stroke-width="2"/>
+<line x1="888.0" y1="405.0" x2="902.0" y2="405.0" stroke="#1769aa" stroke-width="2"/>
+<polyline points="140.0,405.0 517.5,405.0 895.0,402.5" fill="none" stroke="#1769aa" stroke-width="3"/>
+<circle cx="140.0" cy="405.0" r="5" fill="#1769aa"/>
+<circle cx="517.5" cy="405.0" r="5" fill="#1769aa"/>
+<circle cx="895.0" cy="402.5" r="5" fill="#1769aa"/>
+</svg>
