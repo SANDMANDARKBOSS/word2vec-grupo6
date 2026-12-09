@@ -1,0 +1,11 @@
+# Dependencias base del proyecto Word2Vec desde cero (Grupo 6)
+# Nota: Una vez instalado el entorno virtual del proyecto, ejecutar:
+#   pip freeze > requirements.txt
+# para fijar las versiones exactas de todas las dependencias instaladas.
+numpy
+pandas
+matplotlib
+scikit-learn
+streamlit
+pytest
+jupyter

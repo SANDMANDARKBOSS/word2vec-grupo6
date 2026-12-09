@@ -1,0 +1,120 @@
+{
+  "nombre_corpus": "Corpus Normativo de Educación Superior Ecuatoriana (ESPOCH - CES)",
+  "documentos": 12,
+  "parrafos": 6688,
+  "palabras_totales": 199560,
+  "vocabulario_min1": 8277,
+  "vocabulario_min3": 4280,
+  "vocabulario_min5": 3143,
+  "tamano_corpus_bytes": 1406624,
+  "detalle": [
+    {
+      "archivo": "01_espoch_estatuto.pdf",
+      "titulo": "Estatuto de la ESPOCH",
+      "url": "https://apirepositorio.espoch.edu.ec/server/api/core/bitstreams/763ff11a-d1c2-4fae-bb3d-cd4a35c4b251/content",
+      "palabras": 15596,
+      "vocabulario_doc": 1894,
+      "lineas_ruido_eliminadas": 143,
+      "encabezados_repetidos_detectados": 3
+    },
+    {
+      "archivo": "02_espoch_reglamento_regimen_academico_2025.pdf",
+      "titulo": "Reglamento de Régimen Académico de la ESPOCH (Codificado 2025)",
+      "url": "https://www.espoch.edu.ec/wp-content/uploads/2025/02/reglamento_de_rEgimen_acadEmico_codificado_signed.pdf",
+      "palabras": 35161,
+      "vocabulario_doc": 3186,
+      "lineas_ruido_eliminadas": 39,
+      "encabezados_repetidos_detectados": 0
+    },
+    {
+      "archivo": "03_espoch_reglamento_doctorados_2025.pdf",
+      "titulo": "Reglamento de Doctorados de la ESPOCH (Resolución 019.CP.2025)",
+      "url": "https://www.espoch.edu.ec/wp-content/uploads/2025/07/resolucion_019.cp_.2025-signed-4-1.pdf",
+      "palabras": 15054,
+      "vocabulario_doc": 2004,
+      "lineas_ruido_eliminadas": 4,
+      "encabezados_repetidos_detectados": 0
+    },
+    {
+      "archivo": "04_espoch_becas_investigacion_2026.pdf",
+      "titulo": "Codificación Reglamento de Becas, Licencias, Período Sabático y Actividades de Investigación ESPOCH (2026)",
+      "url": "https://www.espoch.edu.ec/wp-content/uploads/2026/03/codificaciOn_reglamento_becas_licencia_periodo_sabatico_2026-signed.pdf",
+      "palabras": 12448,
+      "vocabulario_doc": 1670,
+      "lineas_ruido_eliminadas": 13,
+      "encabezados_repetidos_detectados": 0
+    },
+    {
+      "archivo": "05_espoch_formacion_capacitacion_2026.pdf",
+      "titulo": "Reglamento de Formación y Capacitación para el Personal Académico ESPOCH (2026)",
+      "url": "https://www.espoch.edu.ec/wp-content/uploads/2026/11/reglamento_formaciOn_capacitaciOn_para_el_personal_acadEmico_2026-signed.pdf",
+      "palabras": 5122,
+      "vocabulario_doc": 1058,
+      "lineas_ruido_eliminadas": 1,
+      "encabezados_repetidos_detectados": 0
+    },
+    {
+      "archivo": "06_espoch_becas_estudiantes_2021.pdf",
+      "titulo": "Reglamento del Servicio de Becas y Ayudas Económicas para Estudiantes ESPOCH (Res. 655.CP.2021)",
+      "url": "https://facultadciencias.espoch.edu.ec/docs/noticias/resolucio%CC%81n_655.cp.2021.pdf",
+      "palabras": 4793,
+      "vocabulario_doc": 947,
+      "lineas_ruido_eliminadas": 40,
+      "encabezados_repetidos_detectados": 3
+    },
+    {
+      "archivo": "07_espoch_reglamento_interno_personal.pdf",
+      "titulo": "Reglamento Interno de Personal de la ESPOCH",
+      "url": "http://recursos.espoch.edu.ec/load_bin.php?mime=pdf&thumb=0&file=8903",
+      "palabras": 2797,
+      "vocabulario_doc": 808,
+      "lineas_ruido_eliminadas": 18,
+      "encabezados_repetidos_detectados": 0
+    },
+    {
+      "archivo": "08_ces_reglamento_regimen_academico.pdf",
+      "titulo": "Reglamento de Régimen Académico del CES (Registro Oficial 473)",
+      "url": "https://www.gob.ec/sites/default/files/regulations/2020-02/Reglamento%20de%20R%C3%A9gimen%20Acad%C3%A9mico.pdf",
+      "palabras": 19692,
+      "vocabulario_doc": 2470,
+      "lineas_ruido_eliminadas": 45,
+      "encabezados_repetidos_detectados": 1
+    },
+    {
+      "archivo": "09_ces_reglamento_general_loes_2022.pdf",
+      "titulo": "Reglamento General a la Ley Orgánica de Educación Superior - LOES (CES, R.O. 110, 2022)",
+      "url": "https://www.ces.gob.ec/lotaip/2022/Septiembre/A2/Reglamento%20a%20la%20Ley%20Org%C3%A1nica%20de%20Educaci%C3%B3n%20Superior.pdf",
+      "palabras": 12775,
+      "vocabulario_doc": 1790,
+      "lineas_ruido_eliminadas": 30,
+      "encabezados_repetidos_detectados": 0
+    },
+    {
+      "archivo": "10_espoch_reglamento_vinculacion_2025.pdf",
+      "titulo": "Reglamento de Vinculación con la Sociedad de la ESPOCH (Resolución 018.CP.2025)",
+      "url": "https://www.espoch.edu.ec/wp-content/uploads/2025/06/RESOLUCION-018.CP_.2025-REGLAMENTO-DE-VINCULACION.pdf",
+      "palabras": 27119,
+      "vocabulario_doc": 3041,
+      "lineas_ruido_eliminadas": 38,
+      "encabezados_repetidos_detectados": 0
+    },
+    {
+      "archivo": "11_espoch_reglamento_ceish_2023.pdf",
+      "titulo": "Reglamento del Comité de Ética de Investigación en Seres Humanos - CEISH ESPOCH (Resolución 017.CP.2023)",
+      "url": "https://www.espoch.edu.ec/wp-content/uploads/2025/03/01-REGLAMENTO-CEISH-ESPOCH.pdf",
+      "palabras": 35265,
+      "vocabulario_doc": 3508,
+      "lineas_ruido_eliminadas": 102,
+      "encabezados_repetidos_detectados": 0
+    },
+    {
+      "archivo": "12_espoch_reglamento_posgrado_ipec.pdf",
+      "titulo": "Reglamento de Régimen Académico de Posgrado - IPEC ESPOCH",
+      "url": "https://www.espoch.edu.ec/wp-content/uploads/2022/09/REGLAMENTO-DE-REGIMEN-ACADEMICO-IPEC.pdf",
+      "palabras": 13738,
+      "vocabulario_doc": 2091,
+      "lineas_ruido_eliminadas": 149,
+      "encabezados_repetidos_detectados": 3
+    }
+  ]
+}
