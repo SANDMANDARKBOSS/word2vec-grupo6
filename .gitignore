@@ -1,0 +1,22 @@
+# Entornos virtuales y caché de Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Archivos PDF pesados locales (en el repo se conserva datos/corpus.txt y resumen_fuentes.json)
+datos/fuentes_pdf/*.pdf
+Guia_trabajo_grupal_fin_de_ciclo_2026_2s.pdf
+Reparto_Grupo6_Word2Vec.pdf
+
+# Borrador local para Overleaf (opcional)
+informe_borrador_jhonatan.tex
+
+# Sistema operativo / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
