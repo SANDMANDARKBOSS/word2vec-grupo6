@@ -1,0 +1,249 @@
+% ============================================================================
+% BLOQUES DE JHONATAN GUANULEMA — GRUPO 6 (WORD2VEC DESDE CERO)
+% Listo para entregar a Alejandro Villena e integrar en Overleaf (acmart).
+%
+% INSTRUCCIONES PARA ALEJANDRO EN OVERLEAF (Informe_Grupo6_Word2Vec.tex):
+% 1. Pegar "\subsection{Preparación de los datos}" en Metodología (reemplazando
+%    el cuadro amarillo de Jhonatan en la línea 414).
+% 2. Pegar "\section{Verificación}\label{sec:verificacion}" en su sección
+%    (reemplazando el cuadro amarillo de Jhonatan en la línea 423).
+% 3. Subir la captura `figuras/verificacion_pytest.png` dentro de `figuras/`.
+% ============================================================================
+
+\subsection{Preparación de los datos}
+
+Para entrenar \texttt{Word2VecPropio} necesitábamos un corpus en español que
+cumpliera tres condiciones prácticas: tener entre 100\,000 y 500\,000 palabras,
+provenir de fuentes verificables y poder incluirse dentro del repositorio para
+ejecutar todo sin conexión a internet. Descartamos textos extraídos de wikis
+abiertas y obras literarias antiguas porque buscábamos un vocabulario actual,
+formal y cercano al uso que planteamos en la Sección~2.5. Con ese criterio
+armamos el \textit{Corpus Normativo de Educación Superior Ecuatoriana
+(ESPOCH--CES)}, compuesto por doce documentos públicos vigentes: diez
+reglamentos y el estatuto de la Escuela Superior Politécnica de Chimborazo, más
+dos cuerpos normativos del Consejo de Educación Superior. El detalle de cada
+archivo aparece en la Tabla~\ref{tab:corpus_fuentes}.
+
+\begin{table*}[t]
+  \centering
+  \caption{Documentos incluidos en el corpus normativo ESPOCH--CES y palabras aportadas.}
+  \label{tab:corpus_fuentes}
+  \begin{tabular}{clrr}
+    \toprule
+    \textbf{N.\textsuperscript{o}} & \textbf{Documento} & \textbf{Entidad} & \textbf{Palabras} \\
+    \midrule
+    1  & Estatuto de la ESPOCH & ESPOCH & 15\,596 \\
+    2  & Reglamento de Régimen Académico (Codificado 2025) & ESPOCH & 35\,161 \\
+    3  & Reglamento de Doctorados (Resolución 019.CP.2025) & ESPOCH & 15\,054 \\
+    4  & Codificación Reglamento de Becas, Licencias, Sabático e Investigación (2026) & ESPOCH & 12\,448 \\
+    5  & Reglamento de Formación y Capacitación del Personal Académico (2026) & ESPOCH & 5\,122 \\
+    6  & Reglamento de Becas y Ayudas Económicas para Estudiantes (Res. 655.CP.2021) & ESPOCH & 4\,793 \\
+    7  & Reglamento Interno de Personal & ESPOCH & 2\,797 \\
+    8  & Reglamento de Régimen Académico (Registro Oficial 473) & CES & 19\,692 \\
+    9  & Reglamento General a la Ley Orgánica de Educación Superior (R.O. 110, 2022) & CES & 12\,775 \\
+    10 & Reglamento de Vinculación con la Sociedad (Resolución 018.CP.2025) & ESPOCH & 27\,119 \\
+    11 & Reglamento del Comité de Ética de Investigación en Seres Humanos -- CEISH (2023) & ESPOCH & 35\,265 \\
+    12 & Reglamento de Régimen Académico de Posgrado -- IPEC & ESPOCH & 13\,738 \\
+    \midrule
+    \multicolumn{3}{r}{\textbf{Total en \texttt{datos/corpus.txt} (12 documentos, 6\,688 párrafos)}} & \textbf{199\,560} \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+Todos los documentos originales se descargaron en PDF con texto nativo; dejamos
+fuera copias escaneadas y versiones anteriores del mismo reglamento para no
+duplicar artículos ni introducir errores de reconocimiento óptico. Al convertir
+los archivos con \texttt{pdftotext} e inspeccionar el texto resultante, notamos
+dos problemas típicos de los documentos oficiales en PDF. El primero eran las
+líneas repetidas de maquetación en casi todas las hojas: encabezados
+institucionales, numeración de páginas, direcciones, pies de página de
+\textit{Lexis Finder}, enlaces web y sellos de firma electrónica. Eliminamos
+estas líneas (622 en total) detectando automáticamente cualquier texto que se
+repitiera en los márgenes de al menos el 35\,\% de las páginas de un mismo PDF,
+además de filtros para URLs y firmas. De ese modo evitamos que términos ajenos
+al contenido real, como \texttt{www} o \texttt{lexis}, entraran al vocabulario.
+
+El segundo problema eran los saltos de línea insertados al final de cada renglón
+del PDF, que partían oraciones completas por la mitad. Si dejábamos esos cortes,
+la ventana de contexto de \textit{skip-gram} se rompería en lugares arbitrarios.
+Por eso reconstruimos los párrafos uniendo líneas consecutivas que pertenecen a
+la misma idea y juntando palabras cortadas con guion, pero respetando el inicio
+de cada artículo, capítulo y literal. En cambio, decidimos conservar las
+repeticiones propias de la redacción jurídica y académica (como referencias
+constitucionales compartidas entre resoluciones o términos frecuentes del
+dominio), porque forman parte del texto real y el propio modelo controla su peso
+mediante el submuestreo. El archivo final \texttt{datos/corpus.txt} pesa
+1,40\,MB en UTF-8 y reúne 199\,560 palabras distribuidas en 6\,688 párrafos.
+
+Sobre ese archivo actúa \texttt{datos/preprocesar.py}, que entrega al modelo una
+lista de oraciones tokenizadas (\texttt{list[list[str]]}). Primero pasamos todo
+el texto a minúsculas para no tratar por separado palabras como
+\textit{Reglamento} y \textit{reglamento}. Luego dividimos el contenido en
+oraciones usando los signos de cierre y pausa fuerte (\texttt{.}, \texttt{!},
+\texttt{?}, \texttt{;}, \texttt{:} y saltos de párrafo), de manera que una
+ventana de contexto nunca mezcle el final de una oración con el inicio de la
+siguiente. Dentro de cada segmento extraemos solo secuencias de letras del
+español con la expresión regular \texttt{[a-záéíóúüñ]+}, lo que conserva tildes
+y la letra \textit{ñ} mientras descarta numeraciones de artículos, años y signos
+de puntuación. Por último, omitimos los segmentos con menos de dos palabras, ya
+que una palabra aislada no produce ningún par centro--contexto.
+
+Con este preprocesamiento obtenemos 10\,782 oraciones válidas y 197\,108
+palabras en total, con un promedio de 18,28 palabras por oración. En la
+Tabla~\ref{tab:corpus_stats} se resumen las cifras del corpus y cómo cambia el
+tamaño del vocabulario $V$ al aplicar los tres umbrales de frecuencia mínima que
+luego se comparan en los experimentos. Como se espera en un texto de dominio
+específico, filtrar palabras que aparecen menos de tres veces reduce el
+vocabulario casi a la mitad (de 8\,258 a 4\,267), quitando términos muy raros o
+siglas aisladas que difícilmente recibirían suficientes actualizaciones durante
+el entrenamiento.
+
+\begin{table}[t]
+  \centering
+  \caption{Cifras del corpus tras ejecutar \texttt{datos/preprocesar.py}.}
+  \label{tab:corpus_stats}
+  \begin{tabular}{lr}
+    \toprule
+    \textbf{Indicador} & \textbf{Valor} \\
+    \midrule
+    Documentos oficiales & 12 \\
+    Oraciones válidas ($\ge 2$ palabras) & 10\,782 \\
+    Palabras totales (tokens) & 197\,108 \\
+    Promedio de palabras por oración & 18,28 \\
+    Vocabulario con \texttt{min\_count = 1} & 8\,258 \\
+    Vocabulario con \texttt{min\_count = 3} & 4\,267 \\
+    Vocabulario con \texttt{min\_count = 5} & 3\,117 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+
+% ============================================================================
+\section{Verificación}
+\label{sec:verificacion}
+
+Antes de correr los experimentos de la siguiente sección comprobamos que el
+código escrito en NumPy (\texttt{src/modelo\_propio.py}) y el preprocesamiento
+cumplen con las ecuaciones de la Sección~3 y con las propiedades básicas del
+algoritmo. Todas las comprobaciones quedaron automatizadas en la carpeta
+\texttt{tests/} usando \texttt{pytest}, de forma que cualquier cambio en el
+código pueda validarse de inmediato.
+
+\subsection{Reproducción del ejemplo resuelto a mano}
+El control más directo consistió en reproducir desde código las dos iteraciones
+calculadas a mano en las Tablas~\ref{tab:ejemplo} y~\ref{tab:ejemplo2}. En la
+prueba \texttt{test\_reproducir\_ejemplo\_a\_mano\_iteracion\_1\_y\_2}
+importamos \texttt{Word2VecPropio} desde \texttt{src.modelo\_propio}, lo
+instanciamos con $d=2$, ventana $m=1$, $K=1$ y tasa de aprendizaje
+$\eta=0{,}5$ (\texttt{tasa=0.5}), cargamos los mismos vectores iniciales de las
+palabras \textit{gato}, \textit{come}, \textit{mesa}, \textit{el} y
+\textit{pescado}, y ejecutamos una sola actualización por vez mediante el método
+interno \texttt{\_paso}.
+
+Como se observa en la Tabla~\ref{tab:verif_mano}, tanto la pérdida antes y
+después de cada paso como las componentes de los tres vectores actualizados
+coinciden con los resultados manuales hasta el cuarto decimal. En la primera
+iteración la pérdida baja de 1,3616 a 1,2867, y en la segunda pasa de 1,3602 a
+1,2973. Esta coincidencia descarta errores de signo en los gradientes, fallos en
+la función sigmoide o confusiones entre la matriz de entrada y la de salida.
+
+\begin{table}[t]
+  \centering
+  \caption{Resultados del cálculo manual (Sección~3) frente a \texttt{Word2VecPropio}.}
+  \label{tab:verif_mano}
+  \begin{tabular}{lcc}
+    \toprule
+    \textbf{Valor comprobado} & \textbf{A mano} & \textbf{Código propio} \\
+    \midrule
+    \multicolumn{3}{l}{\textit{Iteración 1: par (gato, come), ruido = mesa}} \\
+    Pérdida inicial $L_0$ & 1,3616 & 1,3616 \\
+    $v_{\text{gato}}$ actualizado & $(0{,}3231;\ -0{,}0244)$ & $(0{,}3231;\ -0{,}0244)$ \\
+    $u_{\text{come}}$ actualizado & $(0{,}3488;\ -0{,}0756)$ & $(0{,}3488;\ -0{,}0756)$ \\
+    $u_{\text{mesa}}$ actualizado & $(-0{,}2500;\ 0{,}3750)$ & $(-0{,}2500;\ 0{,}3750)$ \\
+    Pérdida final $L_1$ & 1,2867 & 1,2867 \\
+    \midrule
+    \multicolumn{3}{l}{\textit{Iteración 2: par (gato, el), ruido = pescado}} \\
+    Pérdida inicial $L_0$ & 1,3602 & 1,3602 \\
+    $v_{\text{gato}}$ actualizado & $(0{,}3725;\ 0{,}0990)$ & $(0{,}3725;\ 0{,}0990)$ \\
+    $u_{\text{el}}$ actualizado & $(0{,}1797;\ 0{,}1940)$ & $(0{,}1797;\ 0{,}1940)$ \\
+    $u_{\text{pescado}}$ actualizado & $(-0{,}1798;\ -0{,}2940)$ & $(-0{,}1798;\ -0{,}2940)$ \\
+    Pérdida final $L_1$ & 1,2973 & 1,2973 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Pruebas unitarias}
+Junto con el ejemplo manual escribimos diez pruebas en total repartidas entre
+\texttt{tests/test\_preprocesar.py} y \texttt{tests/test\_word2vec.py}
+(Tabla~\ref{tab:pruebas_unitarias}). Las pruebas sobre el modelo verifican que
+las matrices \texttt{W\_entrada\_} y \texttt{W\_salida\_} tengan dimensiones
+$V \times d$, que las probabilidades de la distribución de ruido
+$P_n(w) \propto f(w)^{3/4}$ sean no negativas y sumen 1, que la pérdida promedio
+disminuya al avanzar las épocas y que dos entrenamientos con el mismo
+\texttt{random\_state} produzcan los mismos vectores. Por su parte, las pruebas
+del preprocesamiento revisan el rango de palabras del corpus, la ausencia de
+mayúsculas, números o signos tras limpiar y la construcción correcta del
+vocabulario. Al ejecutar \texttt{pytest -v} sobre el repositorio integrado con
+\texttt{src/modelo\_propio.py}, las diez pruebas pasaron en 7,29 segundos sin
+errores (Figura~\ref{fig:pytest}).
+
+\begin{table}[t]
+  \centering
+  \caption{Pruebas unitarias automatizadas en \texttt{tests/}.}
+  \label{tab:pruebas_unitarias}
+  \begin{tabular}{lp{4.6cm}}
+    \toprule
+    \textbf{Prueba} & \textbf{Qué comprueba} \\
+    \midrule
+    \texttt{test\_reproducir\_ejemplo\_a\_mano} & Coincidencia exacta en las iteraciones 1 ($1{,}3616 \to 1{,}2867$) y 2 ($1{,}3602 \to 1{,}2973$). \\
+    \texttt{test\_dimensiones\_matrices} & \texttt{W\_entrada\_} y \texttt{W\_salida\_} miden $V \times d$ y suman $2Vd$ parámetros. \\
+    \texttt{test\_distribucion\_ruido\_suma\_uno} & $P_n(w) \ge 0$ para todo $w$ y $\sum_w P_n(w) = 1$. \\
+    \texttt{test\_perdida\_disminuye} & La pérdida de la última época es menor que la inicial. \\
+    \texttt{test\_reproducibilidad\_semilla} & Con igual \texttt{random\_state} los vectores resultantes coinciden. \\
+    \texttt{test\_preprocesar\_*} (5 pruebas) & Tamaño del corpus, limpieza de signos/números, separación de oraciones y vocabulario. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figuras/verificacion_pytest.png}
+  \caption{Ejecución de la batería de pruebas unitarias con \texttt{pytest -v}.}
+  \label{fig:pytest}
+\end{figure*}
+
+\subsection{Conteo de parámetros}
+A diferencia de una red neuronal con capas ocultas y términos de sesgo,
+\textit{skip-gram} con muestreo negativo guarda únicamente dos matrices de pesos:
+una para las palabras cuando actúan como centro (\texttt{W\_entrada\_}) y otra
+cuando aparecen como contexto o muestra negativa (\texttt{W\_salida\_}). Cada
+matriz tiene una fila por palabra del vocabulario y una columna por dimensión
+del vector, de modo que el total de parámetros que aprende el modelo es:
+\begin{equation}
+  N_{\text{parámetros}} = 2 \times V \times d.
+\end{equation}
+
+En nuestro corpus, el número de parámetros depende directamente del umbral de
+frecuencia mínima elegido para construir $V$ y de la dimensión $d$. La
+Tabla~\ref{tab:parametros_reales} recoge los valores reales para las
+configuraciones que se evalúan en la fase experimental. Con la configuración
+intermedia (\texttt{min\_count = 3}, $V = 4\,267$ y $d = 50$), el modelo ajusta
+426\,700 parámetros; al subir a $d = 100$ sin filtrar palabras poco frecuentes
+(\texttt{min\_count = 1}), esa cifra llega a 1\,651\,600 parámetros, lo que
+explica por qué el tiempo de entrenamiento y el riesgo de sobreajuste crecen
+linealmente con ambas variables.
+
+\begin{table}[t]
+  \centering
+  \caption{Número real de parámetros ($2 \times V \times d$) sobre el corpus ESPOCH--CES.}
+  \label{tab:parametros_reales}
+  \begin{tabular}{rrrrr}
+    \toprule
+    \textbf{\texttt{min\_count}} & \textbf{$V$} & \textbf{$d = 10$} & \textbf{$d = 50$} & \textbf{$d = 100$} \\
+    \midrule
+    1 & 8\,258 & 165\,160 & 825\,800 & 1\,651\,600 \\
+    3 & 4\,267 &  85\,340 & 426\,700 &   853\,400 \\
+    5 & 3\,117 &  62\,340 & 311\,700 &   623\,400 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
