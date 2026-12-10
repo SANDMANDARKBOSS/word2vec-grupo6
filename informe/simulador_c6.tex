@@ -1,0 +1,171 @@
+% Fragmento para integrar en el informe de Overleaf (C6, Sebastián Yambay).
+% En el preámbulo añadir: \usepackage{graphicx}, \usepackage{booktabs}, \usepackage{tabularx}.
+% Las capturas están en figuras/c6_captura_*.png.
+% Todas las etiquetas empiezan con "c6-" para no chocar con las de las otras secciones.
+
+\section{Simulador interactivo}
+\label{sec:simulador-c6}
+
+\subsection{Descripción del simulador}
+\label{subsec:c6-descripcion}
+
+El simulador es una aplicación interactiva desarrollada con Streamlit
+para observar el entrenamiento de un modelo Word2Vec. En particular,
+utiliza la clase \texttt{Word2VecPropio}, implementada por el grupo, y el
+corpus normativo ESPOCH-CES. Su propósito es mostrar de forma visual
+cómo se modifican las representaciones vectoriales de las palabras a
+medida que el modelo procesa el texto. Para iniciar la aplicación, se
+ejecuta el comando \texttt{streamlit run simulador/app.py} desde la
+carpeta del proyecto. Una vez abierta, el usuario puede seleccionar una
+época y explorar la proyección PCA de los vectores, consultar palabras
+similares y observar la curva de pérdida. El modelo conserva un historial
+de los vectores de entrada de cada época: la época 0 representa el estado
+inicial, antes de entrenar, y las épocas siguientes muestran los cambios
+producidos durante el aprendizaje. Para que el gráfico sea legible, se
+dibujan las palabras más frecuentes que no son palabras vacías, además
+de la palabra consultada y sus términos más similares.
+
+El entrenamiento se realiza por pares de palabras y requiere un tiempo
+considerable al utilizar el corpus completo. En cada época se procesan
+aproximadamente 687\,764 pares y el entrenamiento tarda unos 35 segundos.
+Por este motivo, el simulador establece dos épocas como valor
+predeterminado: el proceso completo toma alrededor de 55 segundos y se
+mantiene dentro del límite de dos minutos previsto por la aplicación.
+Antes de iniciar, el simulador estima la duración y evita ejecuciones
+que excedan ese límite. Además de la interfaz, el proyecto incluye el
+cuaderno \texttt{notebooks/demo.ipynb}, que permite ejecutar una
+demostración del modelo y modificar sus hiperparámetros desde la primera
+celda. Este cuaderno sirve como alternativa para experimentar con el
+entrenamiento y consultar resultados sin utilizar la interfaz gráfica.
+
+\subsection{Controles del simulador}
+\label{subsec:c6-controles}
+
+Los controles principales se encuentran en el panel lateral de la
+aplicación. Allí se pueden modificar los hiperparámetros del modelo,
+como la dimensión de los vectores, el tamaño de la ventana de contexto,
+el número de muestras negativas, la tasa de aprendizaje, la cantidad de
+épocas y la semilla aleatoria. También se puede ajustar el porcentaje
+del corpus que se utilizará, activar el submuestreo y establecer la
+frecuencia mínima para que una palabra forme parte del vocabulario.
+Estos valores permiten observar cómo distintas configuraciones afectan
+el tiempo de ejecución y la calidad de las relaciones aprendidas.
+
+Los cambios realizados en los controles no inician inmediatamente un
+nuevo entrenamiento. El modelo se vuelve a entrenar cuando se pulsa el
+botón \textit{Entrenar}; de esta manera, es posible ajustar varios valores
+antes de comenzar una ejecución. Después del entrenamiento, el deslizador
+de época permite recorrer el historial y observar los vectores en
+distintos momentos. En el área de resultados también se puede elegir una
+palabra para consultar sus términos más similares y definir cuántos
+resultados mostrar. En el panel lateral, debajo del botón, se puede
+modificar la cantidad de palabras incluidas en el gráfico. La opción de
+zoom automático adapta los ejes a los valores de cada época, lo cual
+resulta especialmente útil al examinar la época 0. Las funciones de los
+controles se resumen en la Tabla~\ref{tab:c6-controles}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Controles del simulador.}
+  \label{tab:c6-controles}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l c c X@{}}
+    \toprule
+    \textbf{Control} & \textbf{Rango} & \textbf{Defecto} & \textbf{Función} \\
+    \midrule
+    Dimensión & 2--50 & 20 &
+      Tamaño del vector $\cdot$ más detalle representacional $\cdot$ mayor costo de cálculo \\
+    Ventana & 1--3 & 2 &
+      Palabras vecinas a cada lado $\cdot$ alcance del contexto \\
+    Negativas & 1--10 & 5 &
+      Palabras elegidas al azar $\cdot$ ejemplos que el modelo debe distinguir \\
+    Tasa de aprendizaje & 0,001--0,1 & 0,025 &
+      Tamaño de cada actualización $\cdot$ valor alto: entrenamiento inestable \\
+    Épocas & 1--10 & 2 &
+      Pasadas completas por el corpus $\cdot$ más pasadas: mayor tiempo \\
+    Semilla & 0--9999 & 42 &
+      Inicialización reproducible $\cdot$ mismos resultados al repetir la ejecución \\
+    Tamaño del corpus & 5--100\,\% & 100\,\% &
+      Porcentaje de oraciones utilizadas $\cdot$ menor porcentaje: más rapidez y posible pérdida de calidad \\
+    Submuestreo & sí / no & no &
+      Reducción de palabras muy frecuentes (de, la, el) \\
+    Frecuencia mínima & 1--20 & 5 &
+      Descarte de palabras poco frecuentes $\cdot$ vocabulario resultante más pequeño \\
+    Época a visualizar & 0--épocas & última &
+      Selección del estado de los vectores que se desea observar \\
+    Palabra / cuántas & vocabulario / 1--10 & rector / 5 &
+      Palabra de consulta $\cdot$ similitud coseno $\cdot$ cantidad de vecinos mostrados \\
+    Palabras en el gráfico & 20--150 & 60 &
+      Cantidad de palabras representadas en la proyección PCA \\
+    Zoom automático & sí / no & no &
+      Ajuste de ejes en cada época $\cdot$ facilita observar la época 0 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Evolución de los vectores durante el entrenamiento}
+\label{subsec:c6-evolucion}
+
+Antes de entrenar, los vectores se inicializan con valores pequeños y
+aleatorios. Por eso, en la época 0 los puntos aparecen muy agrupados en
+la proyección PCA y las distancias entre ellos son difíciles de
+interpretar. La opción de zoom automático ajusta los ejes a esa escala
+reducida y permite distinguir mejor la distribución inicial, como se
+observa en la Figura~\ref{fig:c6-inicio}. En esta etapa, al consultar la
+palabra \textit{rector}, aparecen como términos cercanos «emitirá»,
+«seleccionará», «perfeccionamiento», «un» e «investigativa». Estas
+palabras todavía no forman un conjunto coherente con el significado de
+\textit{rector}; esto es esperable porque el modelo aún no ha aprendido
+las relaciones de contexto presentes en el corpus.
+
+Después de una época, los vectores comienzan a desplazarse y el modelo
+empieza a organizar las palabras según los contextos en los que aparecen.
+Sin embargo, el resultado todavía es preliminar: las palabras cercanas
+a \textit{rector} incluyen «específico», «estatuto», «alcance»,
+«vigencia» y «república», por lo que se observa cierta relación con el
+ámbito institucional, aunque la agrupación aún no es completamente
+precisa. La Figura~\ref{fig:c6-mitad} muestra este estado intermedio del
+entrenamiento.
+
+En la época 2, las relaciones son más interpretables. Entre las palabras
+más similares a \textit{rector} aparecen «representante», con una
+similitud coseno de 0,88, además de «rectorado» y «encargado». Estos
+resultados sugieren que el modelo comienza a asociar el término con
+palabras vinculadas al cargo y a la institución. La distribución de los
+vectores al final de las dos épocas se presenta en la
+Figura~\ref{fig:c6-final}. La curva de pérdida también muestra una
+mejora: su valor desciende de 2,48 en la época 1 a 2,13 en la época 2.
+Esta disminución indica que el modelo reduce el error promedio durante
+el entrenamiento, aunque por sí sola no garantiza que todas las
+relaciones semánticas sean correctas.
+
+La principal limitación observada es que dos épocas no son suficientes
+para que el modelo resuelva de forma consistente relaciones más
+complejas, como la analogía entre \textit{rector}, \textit{rectora} y
+\textit{vicerrector}. Por tanto, los resultados deben interpretarse como
+una demostración del proceso de aprendizaje y no como un modelo
+lingüístico definitivo. Aumentar el número de épocas puede mejorar
+algunas asociaciones, pero también incrementa el tiempo de ejecución;
+por ello, el simulador permite observar el equilibrio entre duración
+del entrenamiento y calidad de los vectores.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{figuras/c6_captura_inicio.png}
+  \caption{Simulador en la época 0, antes de entrenar (con zoom automático).}
+  \label{fig:c6-inicio}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{figuras/c6_captura_mitad.png}
+  \caption{Simulador a la mitad del entrenamiento (época 1).}
+  \label{fig:c6-mitad}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{figuras/c6_captura_final.png}
+  \caption{Simulador al final del entrenamiento (época 2).}
+  \label{fig:c6-final}
+\end{figure}
