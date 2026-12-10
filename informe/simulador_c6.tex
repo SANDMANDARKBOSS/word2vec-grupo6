@@ -1,0 +1,116 @@
+% Fragmento para integrar en el informe de Overleaf (C6, Sebastián Yambay).
+% En el preámbulo añadir: \usepackage{graphicx}, \usepackage{booktabs}, \usepackage{tabularx}.
+% Las capturas están en figuras/c6_captura_*.png.
+% Todas las etiquetas empiezan con "c6-" para no chocar con las de las otras secciones.
+
+\section{Simulador interactivo}
+\label{sec:simulador-c6}
+
+% --- PÁRRAFO 1 (escribirlo con tus palabras) -------------------------
+% Puntos que debe cubrir:
+%  - Qué es: app en Streamlit (simulador/app.py) que entrena la clase
+%    Word2VecPropio del grupo (src/modelo_propio.py) con el corpus
+%    ESPOCH-CES y deja ver cómo cambian los vectores época a época.
+%  - Cómo se abre: streamlit run simulador/app.py (sin internet).
+%  - Usa el historial_ que guarda la clase (una copia de W_entrada_ por
+%    época, la 0 es antes de entrenar) para el deslizador de época.
+%  - El gráfico no dibuja las 3117 palabras: solo las 60 más frecuentes
+%    que no son palabras vacías (de, la, el...), más la palabra buscada y
+%    sus similares en rojo.
+%  - La PCA usa los ejes de la última época para todas, así los puntos se
+%    mueven pero los ejes no saltan.
+%  - Tiempo: la clase entrena par por par, ~50 µs por par; con el corpus
+%    completo son 687 764 pares por época (~35 s). Por defecto 2 épocas,
+%    ~55 s. El simulador estima el tiempo antes de entrenar y no deja
+%    entrenar si pasaría de 2 minutos.
+%  - También está notebooks/demo.ipynb con los hiperparámetros en la
+%    primera celda (~50 s en total).
+
+\subsection{Controles}
+\label{subsec:c6-controles}
+
+% --- PÁRRAFO 2 (con tus palabras): una frase introduciendo la tabla,
+%     citándola así: ... en la Tabla~\ref{tab:c6-controles} ...
+%     Mencionar que los hiperparámetros están dentro de un formulario
+%     y solo se vuelve a entrenar al pulsar "Entrenar".
+
+\begin{table}[htbp]
+  \centering
+  \caption{Controles del simulador.}
+  \label{tab:c6-controles}
+  \small
+  \begin{tabularx}{\linewidth}{@{}l c c X@{}}
+    \toprule
+    \textbf{Control} & \textbf{Rango} & \textbf{Defecto} & \textbf{Función} \\
+    \midrule
+    Dimensión        & 2--50        & 20    & % (completar)
+    \\
+    Ventana          & 1--3         & 2     & % (completar)
+    \\
+    Negativas        & 1--10        & 5     & % (completar)
+    \\
+    Tasa de aprendizaje & 0,001--0,1 & 0,025 & % (completar)
+    \\
+    Épocas           & 1--10        & 2     & % (completar)
+    \\
+    Semilla          & 0--9999      & 42    & % (completar)
+    \\
+    Tamaño del corpus & 5--100\,\%  & 100\,\% & % (completar)
+    \\
+    Submuestreo      & sí / no      & no    & % (completar)
+    \\
+    Frecuencia mínima & 1--20       & 5     & % (completar)
+    \\
+    Época a visualizar & 0--épocas  & última & % (completar)
+    \\
+    Palabra / cuántas & vocabulario / 1--10 & rector / 5 & % (completar)
+    \\
+    Palabras en el gráfico & 20--150 & 60 & % (completar)
+    \\
+    Zoom automático  & sí / no      & no    & % (completar)
+    \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Evolución del entrenamiento}
+\label{subsec:c6-evolucion}
+
+% --- PÁRRAFO 3 (con tus palabras): describir lo que se ve en las capturas.
+%  Datos reales con los valores por defecto (semilla 42):
+%   - Época 0 (captura con zoom automático: los vectores iniciales son
+%     muy pequeños, del orden de 0,01): puntos al azar. Similares a
+%     "rector": emitirá, seleccionará, perfeccionamiento, un,
+%     investigativa -> no tienen sentido.
+%   - Época 1: específico, estatuto, alcance, vigencia, república
+%     (coseno ~0,95): todavía mezclado.
+%   - Época 2: representante (0,88), rectorado, favorable, encargado,
+%     público -> ya aparecen palabras relacionadas con el cargo.
+%   - Pérdida: 2,48 (época 1) -> 2,13 (época 2).
+%   - En el cuaderno, con 2 épocas: docente -> profesor; profesor ->
+%     docente, externo, instructor. La analogía rector : rectora ::
+%     vicerrector : ? todavía no sale (da "personal"); con 3 épocas los
+%     vecinos mejoran (rector -> representante, encargado, directora,
+%     presidente) pero tarda ~106 s.
+%  Citar las figuras: Figura~\ref{fig:c6-inicio}, etc.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{figuras/c6_captura_inicio.png}
+  \caption{Simulador en la época 0, antes de entrenar (con zoom automático).}
+  \label{fig:c6-inicio}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{figuras/c6_captura_mitad.png}
+  \caption{Simulador a la mitad del entrenamiento (época 1).}
+  \label{fig:c6-mitad}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\linewidth]{figuras/c6_captura_final.png}
+  \caption{Simulador al final del entrenamiento (época 2).}
+  \label{fig:c6-final}
+\end{figure}
