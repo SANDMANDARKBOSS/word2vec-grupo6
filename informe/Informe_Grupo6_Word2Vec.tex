@@ -1175,16 +1175,16 @@ Los cinco primeros experimentos usaron el 25\,{\char37} del corpus y el submuest
 \caption{Roles y aporte de cada integrante}
 \centering
 \footnotesize
-\begin{tabular}{@{}>{\raggedright\arraybackslash\hyphenpenalty=10000}p{0.36\linewidth}>{\raggedright\arraybackslash}p{0.58\linewidth}@{}}
+\begin{tabular}{@{}>{\raggedright\arraybackslash\hyphenpenalty=10000}p{0.28\linewidth}>{\raggedright\arraybackslash}p{0.40\linewidth}>{\raggedright\arraybackslash\ttfamily\scriptsize}p{0.22\linewidth}@{}}
 \toprule
-Integrante y rol & Aporte \\
+Integrante y rol & Aporte al proyecto & {\rmfamily\footnotesize Rama} \\
 \midrule
-Nuria Alejandra Velez Bravo \newline \emph{Coordinación} & Informe: Resumen. Introducción. Descripción y usos (C1). Fundamento y ejemplo a mano (C2). Referencias. \\
-Neyser Alejandro Villena Ponce \newline \emph{Metodología e integración} & Informe: Metodología. Discusión y conclusiones. Integración del texto de todos. \\
-Sariri Suyu Saransig Vasquez \newline \emph{Implementación} & Clase \texttt{Word2VecPropio} con su historial (C3). Informe: Implementación. \\
-Jhonatan David Guanulema Chuqui \newline \emph{Datos y verificación} & Creación del repositorio y README. Corpus y preprocesamiento. Pruebas unitarias y conteo de parámetros (C4). Informe: Datos y Verificación. \\
-Dennis Israel Uquillas Carrillo \newline \emph{Experimentación} & Experimentos con varias semillas y gráficas (C5). Informe: Experimentos y resultados. \\
-Sebastián Josue Yambay Chonillo \newline \emph{Simulador} & Simulador en Streamlit y cuaderno de demostración (C6). Informe: Simulador. \\
+Nuria Alejandra Velez Bravo \newline \emph{Coordinación} & Modelo matemático de skip-gram con muestreo negativo: función de pérdida, gradientes y ejemplo numérico a mano usado como referencia para validar la clase (C1, C2). & nuria-\allowbreak fundamento-\allowbreak teorico \\
+Neyser Alejandro Villena Ponce \newline \emph{Metodología e integración} & Diseño metodológico con CRISP-ML(Q) y plan de experimentos (semillas, métricas y predicción previa). Revisión cruzada del código y los resultados: estadísticas del corpus, conteo de parámetros y ejemplo a mano. Integración final. & alejandro-\allowbreak informe-\allowbreak final \\
+Sariri Suyu Saransig Vasquez \newline \emph{Implementación} & Clase \texttt{Word2VecPropio} en NumPy: skip-gram con muestreo negativo, submuestreo, actualización por gradiente e historial de entrenamiento (C3). & sariri-\allowbreak implementacion \newline {\rmfamily (PR~\#1)} \\
+Jhonatan David Guanulema Chuqui \newline \emph{Datos y verificación} & Estructura del repositorio y README. Carga y preprocesamiento del corpus ESPOCH-CES. Pruebas unitarias con pytest, conteo de parámetros y \texttt{requirements.txt} fijado (C4). & jhonatan-\allowbreak datos-\allowbreak verificacion \newline {\rmfamily (PR~\#2)} \newline jhonatan-\allowbreak cierre-\allowbreak final \newline {\rmfamily (PR~\#5)} \\
+Dennis Israel Uquillas Carrillo \newline \emph{Experimentación} & Scripts de experimentos con varias semillas (submuestreo, frecuencia mínima y tamaño del corpus), métricas de evaluación y gráficas (C5). & dennis-\allowbreak c5-\allowbreak experimentos \newline {\rmfamily (PR~\#3)} \\
+Sebastián Josue Yambay Chonillo \newline \emph{Simulador} & Simulador interactivo en Streamlit y cuaderno de demostración del entrenamiento (C6). & sebastian-\allowbreak simulador \newline {\rmfamily (PR~\#4)} \\
 \bottomrule
 \end{tabular}
 \end{table}
