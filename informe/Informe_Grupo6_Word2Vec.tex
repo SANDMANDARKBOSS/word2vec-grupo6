@@ -1,0 +1,1194 @@
+
+\documentclass[sigconf, language=english, language=spanish]{acmart}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{array}
+\usepackage{tabularx}
+\renewcommand{\dbltopfraction}{0.95}\renewcommand{\dblfloatpagefraction}{0.8}\setcounter{dbltopnumber}{3}
+\usetikzlibrary{arrows.meta,positioning,babel}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single,language=Python,
+  literate={á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1 {ñ}{{\~n}}1}
+
+\renewcommand{\lstlistingname}{Código}
+\renewcommand{\lstlistlistingname}{Índice de códigos}
+\setcopyright{none}
+\settopmatter{printacmref=false}
+\renewcommand\footnotetextcopyrightpermission[1]{}
+
+\AtBeginDocument{\providecommand\BibTeX{{Bib\TeX}}}
+
+\newcommand{\bloque}[2]{\par\medskip\noindent\fcolorbox{orange}{yellow!20}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\small\textbf{Bloque de #1.} #2}}\par\medskip}
+\addto\extrasspanish{\spanishdeactivate{~<>.}}
+\addto\captionsspanish{\renewcommand{\tablename}{Tabla}\renewcommand{\listtablename}{Índice de tablas}}
+
+\begin{document}
+
+\title{Word2Vec desde cero: aprendizaje autosupervisado de representaciones de palabras en español}
+
+\author{Neyser Alejandro Villena Ponce}
+\affiliation{%
+  \institution{Escuela Superior Politécnica de Chimborazo}
+  \city{Riobamba}
+  \country{Ecuador}
+}
+\email{neyser.villena@espoch.edu.ec}
+
+\author{Sariri Suyu Saransig Vasquez}
+\affiliation{%
+  \institution{Escuela Superior Politécnica de Chimborazo}
+  \city{Riobamba}
+  \country{Ecuador}
+}
+\email{sariri.saransig@espoch.edu.ec}
+
+\author{Jhonatan David Guanulema Chuqui}
+\affiliation{%
+  \institution{Escuela Superior Politécnica de Chimborazo}
+  \city{Riobamba}
+  \country{Ecuador}
+}
+\email{jhonatan.guanulema@espoch.edu.ec}
+
+\author{Dennis Israel Uquillas Carrillo}
+\affiliation{%
+  \institution{Escuela Superior Politécnica de Chimborazo}
+  \city{Riobamba}
+  \country{Ecuador}
+}
+\email{dennis.uquillas@espoch.edu.ec}
+
+\author{Sebastián Josue Yambay Chonillo}
+\affiliation{%
+  \institution{Escuela Superior Politécnica de Chimborazo}
+  \city{Riobamba}
+  \country{Ecuador}
+}
+\email{sebastian.yambay@espoch.edu.ec}
+
+\author{Nuria Alejandra Velez Bravo}
+\affiliation{%
+  \institution{Escuela Superior Politécnica de Chimborazo}
+  \city{Riobamba}
+  \country{Ecuador}
+}
+\email{nuria.velez@espoch.edu.ec}
+
+\renewcommand{\shortauthors}{Villena et al.}
+
+\begin{abstract}
+Hoy los buscadores y los modelos de lenguaje usan vectores para representar las palabras. Estos vectores se aprenden con texto sin etiquetas. En este trabajo estudiamos el aprendizaje autosupervisado con el modelo Word2Vec. Usamos la variante skip-gram con muestreo negativo. La programamos desde cero en Python con NumPy. Entrenamos el modelo con un corpus en español. Comprobamos el código con un ejemplo resuelto a mano y con pruebas unitarias. Después hicimos experimentos para ver cómo cambian los resultados con cada hiperparámetro. Cada experimento se repitió con cinco semillas. También hicimos un simulador que muestra cómo se mueven los vectores durante el entrenamiento. El código reprodujo el ejemplo a mano y pasó las diez pruebas unitarias. En un corpus de 197\,108 palabras de reglamentos universitarios, el factor con más efecto fue el submuestreo: sin él, la exactitud en analogías de singular a plural subió de 0 a 12,8\,{\char37}. El umbral habitual descarta la mayoría de las palabras de un corpus pequeño y deja al modelo con pocos ejemplos.
+\end{abstract}
+
+\keywords{aprendizaje autosupervisado, Word2Vec, skip-gram, muestreo negativo, embeddings, procesamiento de lenguaje natural}
+
+\maketitle
+\pagestyle{plain}
+
+\section{Introducción}
+
+\subsection{Contexto}
+En el aprendizaje supervisado el modelo aprende con datos que tienen etiquetas. Esas etiquetas las pone una persona. En el aprendizaje no supervisado no hay etiquetas y el modelo busca grupos o patrones. El aprendizaje autosupervisado está en medio de los dos. Aquí el mismo modelo crea su señal de entrenamiento a partir de los datos. Para eso usa una tarea de pretexto. En texto esa tarea puede ser adivinar qué palabras aparecen cerca de otra.
+
+Este tipo de aprendizaje sirve mucho para el lenguaje. Etiquetar texto a mano cuesta mucho tiempo y dinero. En cambio hay muchísimo texto sin etiquetas en libros y noticias y páginas web. Si un modelo puede aprender de ese texto sin ayuda podemos aprovechar toda esa información.
+
+\subsection{Cómo se representaban antes las palabras}
+Una computadora no entiende palabras. Entiende números. La forma más simple de pasar una palabra a números es la codificación one-hot. Cada palabra se vuelve un vector del tamaño del vocabulario. Ese vector tiene un 1 en la posición de la palabra y 0 en todas las demás. Si el vocabulario tiene 10\,000 palabras cada vector tiene 10\,000 números.
+
+Esta forma tiene dos problemas. El primero es que los vectores son enormes y casi todos sus números son cero. El segundo es más grave. Todas las palabras quedan a la misma distancia entre sí. Para la computadora \emph{gato} se parece a \emph{perro} lo mismo que a \emph{lápiz}. No hay ninguna noción de significado.
+
+\subsection{De los modelos de lenguaje neuronales a Word2Vec}
+En 2003 Bengio y su equipo propusieron un modelo de lenguaje con una red neuronal \cite{bengio2003neural}. Este modelo aprendía al mismo tiempo a predecir la siguiente palabra y a dar un vector pequeño a cada palabra. Fue una idea muy importante. Pero entrenarlo era lento porque la red era grande.
+
+En 2013 Mikolov y su equipo presentaron Word2Vec \cite{mikolov2013efficient,mikolov2013distributed}. Quitaron casi todas las capas de la red y dejaron un modelo muy simple. Gracias a eso se pudo entrenar con miles de millones de palabras en poco tiempo. Los vectores que salieron capturaban relaciones de significado y de gramática. Por ejemplo las palabras de países quedaban cerca entre sí. También quedaban cerca las de capitales.
+
+La idea viene de la hipótesis distribucional \cite{harris1954distributional,firth1957synopsis}. Esta hipótesis dice que las palabras que aparecen en contextos parecidos tienen significados parecidos. Word2Vec convierte esa idea en un problema que una computadora puede resolver.
+
+\subsection{Por qué importa hoy}
+Después de Word2Vec salieron otros modelos de vectores como GloVe \cite{pennington2014glove} y fastText \cite{bojanowski2017enriching}. Hoy los modelos de lenguaje grandes también empiezan convirtiendo cada palabra o parte de palabra en un vector. Los sistemas RAG usan vectores para buscar los documentos que se parecen a una pregunta \cite{lewis2020rag}. Luego le pasan esos documentos a un modelo de lenguaje para que responda. Todo esto lo vimos en la materia.
+
+Por eso entender Word2Vec es una buena forma de entender la base de estas herramientas. Es un modelo pequeño que se puede programar desde cero. Aun así muestra las mismas ideas que usan los sistemas más grandes.
+
+\subsection{Problema y justificación}
+Muchas veces usamos librerías que ya traen los modelos hechos. Así es fácil obtener resultados sin saber qué pasa por dentro. Esto es un problema cuando el modelo falla o cuando hay que ajustar sus hiperparámetros. En este trabajo queremos abrir esa caja negra. Vamos a programar Word2Vec desde cero y a estudiar cómo se comporta con un corpus en español.
+
+\subsection{Objetivos}
+El objetivo general es explicar el propósito y el fundamento matemático del modelo skip-gram con muestreo negativo. También queremos programarlo desde cero en Python y comprobar con experimentos que funciona con un corpus en español. Los objetivos específicos son:
+\begin{itemize}
+  \item Describir qué hace el modelo y en qué casos conviene usarlo.
+  \item Explicar qué función optimiza y cuáles son sus supuestos con un ejemplo resuelto a mano.
+  \item Programar el modelo en NumPy sin usar librerías que ya lo traen hecho.
+  \item Comprobar el código con el ejemplo a mano y con pruebas unitarias.
+  \item Hacer experimentos controlados para ver el efecto de los hiperparámetros y de los datos.
+  \item Construir un simulador que muestre cómo cambian los vectores en cada época.
+\end{itemize}
+
+\subsection{Organización del documento}
+La Sección~\ref{sec:descripcion} explica qué hace el modelo y para qué se usa. La Sección~\ref{sec:fundamento} presenta las ecuaciones y el ejemplo a mano. La Sección~\ref{sec:metodologia} describe cómo organizamos el trabajo. Las secciones siguientes muestran la implementación y la verificación y los experimentos y el simulador. Al final están la discusión y las conclusiones.
+
+\section{Descripción y usos del modelo}
+\label{sec:descripcion}
+
+\subsection{Qué hace el modelo}
+Word2Vec convierte cada palabra en una lista de números. A esa lista se le llama vector o embedding. El modelo aprende estos vectores de forma que las palabras que aparecen en contextos parecidos quedan cerca. Nadie le dice qué significa cada palabra. Lo aprende solo leyendo texto.
+
+Un ejemplo ayuda a verlo. Pensemos en estas dos oraciones: ``el estudiante entregó el informe'' y ``el alumno entregó el informe''. Las palabras \emph{estudiante} y \emph{alumno} tienen los mismos vecinos. Por eso el modelo les da vectores parecidos. Con estos vectores también se pueden hacer analogías. Un caso conocido es que el vector de \emph{rey} menos \emph{hombre} más \emph{mujer} queda cerca de \emph{reina} \cite{mikolov2013efficient}. La Figura~\ref{fig:analogia} muestra esta idea en dos dimensiones. La flecha que va de \emph{hombre} a \emph{mujer} es casi igual a la que va de \emph{rey} a \emph{reina}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.9, every node/.style={font=\footnotesize}]
+\draw[->, gray] (0,0) -- (5.2,0) node[right] {$x_1$};
+\draw[->, gray] (0,0) -- (0,3.4) node[above] {$x_2$};
+\foreach \n/\x/\y in {hombre/0.8/0.8, mujer/2.4/1.3, rey/1.6/2.4, reina/3.2/2.9}{\fill[teal] (\x,\y) circle (2pt) node[above left] {\n};}
+\draw[-{Stealth}, orange, thick] (0.8,0.8) -- (2.4,1.3);
+\draw[-{Stealth}, orange, thick] (1.6,2.4) -- (3.2,2.9);
+\foreach \n/\x/\y in {gato/4.2/0.6, perro/4.7/0.9}{\fill[blue!60] (\x,\y) circle (2pt) node[above] {\n};}
+\end{tikzpicture}
+\caption{Idea de una analogía con vectores en dos dimensiones (dibujo ilustrativo y no datos reales).}
+\Description{Puntos de hombre, mujer, rey y reina. Dos flechas paralelas unen hombre con mujer y rey con reina. Gato y perro están juntos en otra zona.}
+\label{fig:analogia}
+\end{figure}
+
+También se ve que \emph{gato} y \emph{perro} quedan juntos y lejos de las otras palabras. Esto pasa porque aparecen en oraciones parecidas.
+
+\subsection{Tipo de aprendizaje y tipo de problema}
+Word2Vec pertenece al aprendizaje autosupervisado. El modelo crea su propia tarea a partir del texto. Esa tarea es adivinar las palabras que rodean a otra. Ninguna persona tiene que poner etiquetas. El problema que resuelve es el aprendizaje de representaciones. La tarea de adivinar vecinos es solo un pretexto. Lo que de verdad interesa son los vectores que quedan al final.
+
+\subsection{Dos variantes: skip-gram y CBOW}
+Word2Vec tiene dos variantes \cite{mikolov2013efficient}. En CBOW el modelo mira las palabras de alrededor y trata de adivinar la palabra del centro. En skip-gram pasa al revés. El modelo mira la palabra del centro y trata de adivinar las palabras de alrededor. CBOW es un poco más rápido. Skip-gram suele dar mejores vectores para palabras poco frecuentes. En este trabajo usamos skip-gram porque es la variante que pide la guía y porque nuestro corpus es pequeño.
+
+\subsection{Entrada y salida}
+La entrada es un corpus de texto sin etiquetas. En nuestro caso es texto en español. La salida es una tabla con un vector por cada palabra del vocabulario. Si el vocabulario tiene $V$ palabras y cada vector tiene $d$ números la tabla mide $V \times d$. La Figura~\ref{fig:entrada_salida} resume el proceso.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=0.45cm, every node/.style={font=\footnotesize}, caja/.style={draw, rounded corners, align=center, minimum height=0.9cm, text width=1.75cm}]
+\node[caja, fill=blue!10] (a) {Texto sin etiquetas};
+\node[caja, fill=orange!15, right=of a] (b) {Pares (central y contexto)};
+\node[caja, fill=green!12, right=of b] (c) {Vectores $V \times d$};
+\draw[-{Stealth}] (a) -- (b);
+\draw[-{Stealth}] (b) -- (c);
+\end{tikzpicture}
+\caption{Qué recibe y qué entrega Word2Vec.}
+\Description{Tres cajas unidas por flechas: texto sin etiquetas, pares de palabras y vectores.}
+\label{fig:entrada_salida}
+\end{figure}
+
+\subsection{Aplicaciones reales}
+\begin{itemize}
+  \item \textbf{Recomendaciones en Airbnb.} La empresa usó la idea de skip-gram con las secuencias de anuncios que ve cada usuario. Así aprendió vectores de alojamientos y los usó para mostrar resultados más parecidos a lo que busca cada persona \cite{grbovic2018airbnb}.
+  \item \textbf{Ingeniería de software.} Se han usado vectores de palabras para encontrar reportes de errores duplicados en sistemas de seguimiento de incidencias. Esto ahorra trabajo a los equipos que revisan esos reportes \cite{budhiraja2018dwen}.
+  \item \textbf{Búsqueda por significado.} Los vectores permiten encontrar textos parecidos aunque no usen las mismas palabras. Esta idea es la base de la búsqueda en los sistemas RAG que vimos en clase.
+  \item \textbf{Propuesta local.} Con nuestro modelo se podría hacer un buscador de artículos parecidos dentro de los reglamentos de la ESPOCH.
+\end{itemize}
+
+\subsection{Comparación con otros modelos de vectores}
+Word2Vec no es el único modelo de vectores de palabras. La Tabla~\ref{tab:comparacion} lo compara con dos modelos muy conocidos.
+
+\begin{table}[htbp]
+\caption{Comparación de Word2Vec con otros modelos de vectores}
+\label{tab:comparacion}
+\centering
+\small
+\begin{tabular}{@{}p{0.2\linewidth}p{0.34\linewidth}p{0.34\linewidth}@{}}
+\toprule
+Modelo & Cómo aprende & Punto fuerte \\
+\midrule
+Word2Vec \cite{mikolov2013distributed} & Predice vecinos dentro de una ventana & Simple y rápido \\
+GloVe \cite{pennington2014glove} & Usa la tabla de conteos de palabras que aparecen juntas en todo el corpus & Aprovecha la estadística global \\
+fastText \cite{bojanowski2017enriching} & Igual que skip-gram pero con partes de palabras & Da vectores a palabras nuevas \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cuándo conviene usarlo y cuándo no}
+Conviene cuando hay mucho texto pero no hay etiquetas. También cuando se necesitan vectores livianos y rápidos de entrenar. Sirve para medir qué tan parecidas son dos palabras y como base para clasificar o buscar textos.
+
+No conviene cuando el corpus es muy pequeño porque los vectores salen con mucho ruido. Tampoco cuando una palabra tiene varios significados. Por ejemplo \emph{banco} tiene un solo vector aunque puede ser un asiento o una institución. Las palabras que no estaban en el corpus no tienen vector. Además el modelo no entiende el orden completo de una oración. El supuesto principal es que el significado de una palabra se puede deducir de las palabras que la rodean. La Tabla~\ref{tab:ventajas} resume las ventajas y limitaciones.
+
+\begin{table}[htbp]
+\caption{Ventajas y limitaciones de Word2Vec}
+\label{tab:ventajas}
+\centering
+\small
+\begin{tabular}{@{}p{0.44\linewidth}p{0.44\linewidth}@{}}
+\toprule
+Ventajas & Limitaciones \\
+\midrule
+No necesita etiquetas & Un solo vector por palabra \\
+Entrena rápido & No tiene vectores para palabras nuevas \\
+Vectores pequeños & Necesita bastante texto \\
+Permite analogías & No entiende el orden de la oración \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Fundamento teórico}
+\label{sec:fundamento}
+
+\subsection{Hipótesis distribucional}
+La base de Word2Vec es la hipótesis distribucional. Harris propuso que las palabras con distribuciones parecidas tienen significados parecidos \cite{harris1954distributional}. Firth lo resumió con la idea de que una palabra se conoce por las palabras que la acompañan \cite{firth1957synopsis}.
+
+\subsection{Modelo skip-gram}
+Skip-gram recorre el texto palabra por palabra. A la palabra actual la llamamos palabra central. Alrededor de ella tomamos una ventana de tamaño $m$. Con cada palabra dentro de la ventana formamos un par (central y contexto). Por ejemplo con $m=1$ la oración ``el estudiante entregó el informe'' da para la palabra \emph{entregó} los pares (entregó y estudiante) y (entregó y el). La Figura~\ref{fig:ventana} muestra este caso.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[every node/.style={font=\footnotesize}, p/.style={draw, rounded corners, minimum width=1.25cm, minimum height=0.6cm}]
+\node[p] (w1) at (0,0) {el};
+\node[p, fill=orange!25] (w2) at (1.4,0) {estudiante};
+\node[p, fill=teal!30] (w3) at (2.8,0) {entregó};
+\node[p, fill=orange!25] (w4) at (4.2,0) {el};
+\node[p] (w5) at (5.6,0) {informe};
+\draw[-{Stealth}] (w3.north) to[bend right=40] (w2.north);
+\draw[-{Stealth}] (w3.north) to[bend left=40] (w4.north);
+\node[below=0.1cm of w3] {central};
+\node[below=0.1cm of w2] {contexto};
+\node[below=0.1cm of w4] {contexto};
+\end{tikzpicture}
+\caption{Ventana de tamaño 1 alrededor de la palabra central.}
+\Description{Cinco palabras en fila. La del centro tiene flechas hacia sus dos vecinas.}
+\label{fig:ventana}
+\end{figure}
+
+El modelo aprende dos matrices. La matriz de entrada guarda un vector $v$ para cada palabra cuando es central. La matriz de salida guarda un vector $u$ para cada palabra cuando es contexto. Al final usamos la matriz de entrada como los embeddings.
+
+Lo ideal sería que el modelo calcule la probabilidad de cada palabra de contexto con una función softmax:
+\begin{equation}
+p(o \mid c) = \frac{\exp(u_o^\top v_c)}{\sum_{w=1}^{V} \exp(u_w^\top v_c)}
+\label{eq:softmax}
+\end{equation}
+El problema está en el denominador. Para cada par hay que sumar sobre todas las palabras del vocabulario. Si el vocabulario tiene 50\,000 palabras eso es muy lento.
+
+\subsection{Muestreo negativo}
+Comparar cada palabra con todo el vocabulario cuesta mucho. Por eso se usa muestreo negativo \cite{mikolov2013distributed}. Para cada par real se sortean $K$ palabras al azar que hacen de ruido. El modelo busca maximizar:
+\begin{equation}
+\log \sigma(u_o^\top v_c) + \sum_{k=1}^{K} \log \sigma(-u_k^\top v_c)
+\label{eq:sgns}
+\end{equation}
+Aquí $v_c$ es el vector de la palabra central. $u_o$ es el vector del contexto real. $u_k$ son los vectores de las palabras de ruido. La función $\sigma(x) = 1/(1+e^{-x})$ es la sigmoide. El primer término acerca la palabra central a su contexto real. El segundo la aleja de las palabras de ruido. En la práctica se minimiza el negativo de \eqref{eq:sgns} con descenso por gradiente. Así el costo de cada par ya no depende de $V$ sino de $K$. Goldberg y Levy explican con detalle cómo se llega a esta fórmula \cite{goldberg2014word2vec}.
+
+Las palabras de ruido no se sortean con la frecuencia normal. Se usa la frecuencia elevada a $3/4$:
+\begin{equation}
+P_n(w) = \frac{f(w)^{3/4}}{\sum_{w'} f(w')^{3/4}}
+\end{equation}
+Así las palabras raras tienen un poco más de oportunidad de salir \cite{mikolov2013distributed}.
+
+\subsection{Gradientes}
+Llamamos $L$ a la pérdida de un par. Es el negativo de \eqref{eq:sgns}. Usamos que la derivada de $\log \sigma(x)$ es $1-\sigma(x)$. Con eso salen tres gradientes:
+\begin{align}
+\frac{\partial L}{\partial v_c} &= (\sigma(u_o^\top v_c)-1)\,u_o + \sum_{k=1}^{K} \sigma(u_k^\top v_c)\,u_k \\
+\frac{\partial L}{\partial u_o} &= (\sigma(u_o^\top v_c)-1)\,v_c \\
+\frac{\partial L}{\partial u_k} &= \sigma(u_k^\top v_c)\,v_c
+\end{align}
+Cada vector se actualiza restando la tasa de aprendizaje $\eta$ por su gradiente. Solo cambian los vectores de las palabras que participan en el par. Eso hace que cada paso sea muy barato.
+
+\subsection{Submuestreo de palabras frecuentes}
+Palabras como \emph{el} o \emph{de} aparecen muchísimo y aportan poca información. Por eso cada aparición de una palabra $w$ se descarta con probabilidad:
+\begin{equation}
+P(\text{descartar } w) = 1 - \sqrt{\frac{t}{f(w)}}
+\end{equation}
+donde $f(w)$ es la frecuencia relativa de la palabra y $t$ es un umbral pequeño como $10^{-5}$ \cite{mikolov2013distributed}.
+
+\subsection{Similitud coseno y analogías}
+Para saber qué tan parecidas son dos palabras usamos la similitud coseno:
+\begin{equation}
+\cos(a,b) = \frac{a \cdot b}{\lVert a \rVert \, \lVert b \rVert}
+\end{equation}
+Para una analogía del tipo $a$ es a $b$ como $c$ es a $x$ buscamos la palabra cuyo vector esté más cerca de $v_b - v_a + v_c$ \cite{mikolov2013efficient}.
+
+\subsection{Algoritmo completo}
+El entrenamiento sigue estos pasos:
+\begin{enumerate}
+  \item Contar cuántas veces aparece cada palabra y armar el vocabulario.
+  \item Calcular la distribución de ruido $P_n(w)$.
+  \item Llenar la matriz de entrada con números pequeños al azar y la de salida con ceros.
+  \item En cada época recorrer el corpus y aplicar el submuestreo.
+  \item Para cada palabra central formar los pares con su ventana.
+  \item Para cada par sortear $K$ palabras de ruido.
+  \item Calcular los gradientes y actualizar los vectores.
+  \item Guardar la pérdida media de la época.
+\end{enumerate}
+
+\subsection{Número de parámetros}
+El modelo aprende dos matrices de tamaño $V \times d$. Por eso el número de parámetros es $2 \times V \times d$. Por ejemplo con 5\,000 palabras y vectores de 100 números el modelo aprende 1\,000\,000 de parámetros. El número real de nuestro modelo se muestra en la sección de Verificación.
+
+\subsection{Notación}
+La Tabla~\ref{tab:notacion} resume los símbolos que usamos.
+
+\begin{table}[htbp]
+\caption{Notación}
+\label{tab:notacion}
+\centering
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Símbolo & Significado \\
+\midrule
+$V$ & Tamaño del vocabulario \\
+$d$ & Dimensión de los vectores \\
+$m$ & Tamaño de la ventana \\
+$K$ & Número de palabras de ruido \\
+$v_c$ & Vector de la palabra central \\
+$u_o$ & Vector del contexto real \\
+$u_k$ & Vector de una palabra de ruido \\
+$\eta$ & Tasa de aprendizaje \\
+$t$ & Umbral del submuestreo \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Ejemplo resuelto a mano}
+Tomamos el corpus ``el gato come pescado'' con ventana 1. Usamos vectores de dimensión $d=2$ y una sola palabra de ruido ($K=1$). La tasa de aprendizaje es $\eta=0{,}5$. Hacemos una iteración con el par (gato y come). La palabra de ruido que salió en el sorteo es \emph{mesa}. Los vectores iniciales son $v_{\text{gato}}=(0{,}2;\ 0{,}1)$ y $u_{\text{come}}=(0{,}3;\ -0{,}1)$ y $u_{\text{mesa}}=(-0{,}2;\ 0{,}4)$. La Tabla~\ref{tab:ejemplo} muestra los pasos.
+
+\begin{table}[htbp]
+\caption{Una iteración del ejemplo resuelto a mano}
+\label{tab:ejemplo}
+\centering
+\small
+\begin{tabular}{@{}p{0.42\linewidth}p{0.5\linewidth}@{}}
+\toprule
+Paso & Resultado \\
+\midrule
+Producto $u_{\text{come}}^\top v_{\text{gato}}$ & $0{,}06 - 0{,}01 = 0{,}05$ \\
+Producto $u_{\text{mesa}}^\top v_{\text{gato}}$ & $-0{,}04 + 0{,}04 = 0{,}00$ \\
+$\sigma(0{,}05)$ y $\sigma(0{,}00)$ & $0{,}5125$ y $0{,}5000$ \\
+Pérdida inicial & $-[\ln 0{,}5125 + \ln 0{,}5000] = 1{,}3616$ \\
+Gradiente para $v_{\text{gato}}$ & $(\sigma-1)\,u_{\text{come}} + \sigma\,u_{\text{mesa}} = (-0{,}2463;\ 0{,}2488)$ \\
+Nuevo $v_{\text{gato}}$ & $(0{,}3231;\ -0{,}0244)$ \\
+Nuevo $u_{\text{come}}$ & $(0{,}3488;\ -0{,}0756)$ \\
+Nuevo $u_{\text{mesa}}$ & $(-0{,}2500;\ 0{,}3750)$ \\
+Pérdida después & $1{,}2867$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Para actualizar se usan estas reglas. El vector central cambia con $v_c \leftarrow v_c - \eta\,[(\sigma(u_o^\top v_c)-1)\,u_o + \sigma(u_k^\top v_c)\,u_k]$. El contexto real cambia con $u_o \leftarrow u_o - \eta\,(\sigma(u_o^\top v_c)-1)\,v_c$. La palabra de ruido cambia con $u_k \leftarrow u_k - \eta\,\sigma(u_k^\top v_c)\,v_c$. Después de una sola iteración la pérdida bajó de 1,3616 a 1,2867. Eso es lo que esperábamos. La palabra \emph{gato} se acercó a \emph{come} y se alejó de \emph{mesa}.
+
+\subsection{Segunda iteración}
+Seguimos con el otro vecino de \emph{gato}. El nuevo par es (gato y el). Partimos del vector de \emph{gato} que salió de la primera iteración. Los vectores iniciales de las otras palabras son $u_{\text{el}}=(0{,}1;\ 0{,}2)$ y $u_{\text{pescado}}=(-0{,}1;\ -0{,}3)$. Esta vez la palabra de ruido sorteada es \emph{pescado}. La Tabla~\ref{tab:ejemplo2} muestra los resultados.
+
+\begin{table}[htbp]
+\caption{Segunda iteración del ejemplo}
+\label{tab:ejemplo2}
+\centering
+\small
+\begin{tabular}{@{}p{0.42\linewidth}p{0.5\linewidth}@{}}
+\toprule
+Paso & Resultado \\
+\midrule
+Producto $u_{\text{el}}^\top v_{\text{gato}}$ & $0{,}0274$ \\
+Producto $u_{\text{pescado}}^\top v_{\text{gato}}$ & $-0{,}0250$ \\
+$\sigma$ de cada producto & $0{,}5069$ y $0{,}4938$ \\
+Pérdida inicial & $1{,}3602$ \\
+Gradiente para $v_{\text{gato}}$ & $(-0{,}0987;\ -0{,}2468)$ \\
+Nuevo $v_{\text{gato}}$ & $(0{,}3725;\ 0{,}0990)$ \\
+Nuevo $u_{\text{el}}$ & $(0{,}1797;\ 0{,}1940)$ \\
+Nuevo $u_{\text{pescado}}$ & $(-0{,}1798;\ -0{,}2940)$ \\
+Pérdida después & $1{,}2973$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Otra vez la pérdida bajó. Con estas dos iteraciones se ve la idea del modelo. La palabra central se acerca poco a poco a sus vecinos reales y se aleja de las palabras de ruido. Si esto se repite millones de veces las palabras con vecinos parecidos terminan con vectores parecidos. Estos mismos números los usa el equipo para comprobar que el código está bien.
+
+\subsection{Supuestos y limitaciones}
+El modelo supone que el contexto cercano basta para captar el significado. También supone que cada palabra tiene un solo significado. La calidad depende mucho del tamaño del corpus y de los hiperparámetros. Además el resultado cambia un poco con la semilla porque la inicialización y el sorteo de ruido son aleatorios.
+
+% ===== Parte de Alejandro Villena: Metodología =====
+\section{Metodología}
+\label{sec:metodologia}
+
+Para organizar el trabajo usamos las fases de CRISP-ML(Q) propuestas por Studer y su equipo \cite{studer2021crispmlq}. Este modelo de proceso parte de CRISP-DM y agrega a cada fase un control de calidad: antes de pasar a la fase siguiente se revisa que sus resultados cumplan lo que se esperaba de ella. Como nuestro trabajo es un estudio experimental y no un producto en operación, adaptamos las seis fases como resume la Tabla~\ref{tab:crispmlq}. Las subsecciones siguientes describen cada una.
+
+\begin{table*}[t]
+\caption{Fases de CRISP-ML(Q) aplicadas en el trabajo.}
+\label{tab:crispmlq}
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Fase & Qué hicimos & Control de calidad \\
+\midrule
+Entendimiento del problema y de los datos & Definimos la tarea de pretexto, el tipo de corpus y la pregunta de cada experimento. & Requisitos del enunciado: corpus en español de 100\,000 a 500\,000 palabras, ejecución sin internet y en menos de dos minutos. \\
+Preparación de los datos & Armamos el corpus ESPOCH--CES y el preprocesamiento en \texttt{datos/preprocesar.py} (Sección~\ref{subsec:datos}). & Fuentes oficiales, limpieza de líneas repetidas, conteo de palabras y pruebas del preprocesamiento. \\
+Ingeniería del modelo & Programamos \texttt{Word2VecPropio} solo con NumPy (Sección~\ref{sec:implementacion}). & Interfaz común, parámetro \texttt{random\_state} e historial por época. \\
+Aseguramiento de la calidad del modelo & Reproducimos el ejemplo a mano, corrimos las pruebas unitarias y los experimentos controlados (Secciones~\ref{sec:verificacion} y~\ref{sec:experimentos}). & Diez pruebas con \texttt{pytest}; cinco semillas por nivel con media y desviación estándar. \\
+Despliegue & Simulador en Streamlit y cuaderno de demostración (Sección~\ref{sec:simulador}). & \texttt{requirements.txt} con versiones exactas, semillas fijas y ejecución con un solo comando. \\
+Monitoreo y mantenimiento & Repositorio Git con aportes de todos los integrantes. & Volver a ejecutar las pruebas después de cada cambio del código. \\
+\bottomrule
+\end{tabularx}
+\end{table*}
+
+\subsection{Entendimiento del problema y de los datos}
+Queremos obtener vectores de palabras en español a partir de texto sin etiquetas. También queremos ver cómo cambia su calidad con los hiperparámetros y con el corpus. En el aprendizaje autosupervisado nadie escribe las etiquetas: la señal de entrenamiento sale del propio texto. En skip-gram, la tarea de pretexto consiste en distinguir las palabras que sí aparecen en el contexto de otra de las palabras de ruido, y los vectores que resultan de esa tarea son el producto que nos interesa (Sección~\ref{sec:fundamento}).
+
+Antes de buscar los datos fijamos los requisitos del enunciado. El corpus debía estar en español, tener entre 100\,000 y 500\,000 palabras e incluirse en el repositorio para que todo funcione sin conexión. Además, la demostración completa debía ejecutarse en menos de dos minutos con semillas fijas. Elegimos textos normativos de la ESPOCH y del CES porque son públicos, están escritos en un español formal y se relacionan con una aplicación que nos interesa: buscar artículos parecidos dentro de los reglamentos (Sección~\ref{sec:descripcion}).
+
+% ===== Parte de Jhonatan Guanulema: Preparación de los datos =====
+\subsection{Preparación de los datos}
+\label{subsec:datos}
+
+Para entrenar \texttt{Word2VecPropio} necesitábamos un corpus en español que
+cumpliera tres condiciones prácticas: tener entre 100\,000 y 500\,000 palabras,
+provenir de fuentes verificables y poder incluirse dentro del repositorio para
+ejecutar todo sin conexión a internet. Descartamos textos extraídos de wikis
+abiertas y obras literarias antiguas porque buscábamos un vocabulario actual,
+formal y cercano al uso que planteamos en la Sección~2.5. Con ese criterio
+armamos el \textit{Corpus Normativo de Educación Superior Ecuatoriana
+(ESPOCH--CES)}, compuesto por doce documentos públicos vigentes: nueve
+reglamentos y el estatuto de la Escuela Superior Politécnica de Chimborazo, más
+dos cuerpos normativos del Consejo de Educación Superior. El detalle de cada
+archivo aparece en la Tabla~\ref{tab:corpus_fuentes}.
+
+\begin{table*}[t]
+  \centering
+  \caption{Documentos incluidos en el corpus normativo ESPOCH--CES y palabras aportadas.}
+  \label{tab:corpus_fuentes}
+  \begin{tabular}{clrr}
+    \toprule
+    \textbf{N.\textsuperscript{o}} & \textbf{Documento} & \textbf{Entidad} & \textbf{Palabras} \\
+    \midrule
+    1  & Estatuto de la ESPOCH & ESPOCH & 15\,596 \\
+    2  & Reglamento de Régimen Académico (Codificado 2025) & ESPOCH & 35\,161 \\
+    3  & Reglamento de Doctorados (Resolución 019.CP.2025) & ESPOCH & 15\,054 \\
+    4  & Codificación Reglamento de Becas, Licencias, Sabático e Investigación (2026) & ESPOCH & 12\,448 \\
+    5  & Reglamento de Formación y Capacitación del Personal Académico (2026) & ESPOCH & 5\,122 \\
+    6  & Reglamento de Becas y Ayudas Económicas para Estudiantes (Res. 655.CP.2021) & ESPOCH & 4\,793 \\
+    7  & Reglamento Interno de Personal & ESPOCH & 2\,797 \\
+    8  & Reglamento de Régimen Académico (Registro Oficial 473) & CES & 19\,692 \\
+    9  & Reglamento General a la Ley Orgánica de Educación Superior (R.O. 110, 2022) & CES & 12\,775 \\
+    10 & Reglamento de Vinculación con la Sociedad (Resolución 018.CP.2025) & ESPOCH & 27\,119 \\
+    11 & Reglamento del Comité de Ética de Investigación en Seres Humanos -- CEISH (2023) & ESPOCH & 35\,265 \\
+    12 & Reglamento de Régimen Académico de Posgrado -- IPEC & ESPOCH & 13\,738 \\
+    \midrule
+    \multicolumn{3}{r}{\textbf{Total en \texttt{datos/corpus.txt} (12 documentos, 6\,688 párrafos)}} & \textbf{199\,560} \\
+    \bottomrule
+  \end{tabular}
+\end{table*}
+
+Todos los documentos originales se descargaron en PDF con texto nativo; dejamos
+fuera copias escaneadas y versiones anteriores del mismo reglamento para no
+duplicar artículos ni introducir errores de reconocimiento óptico. Al convertir
+los archivos con \texttt{pdftotext} e inspeccionar el texto resultante, notamos
+dos problemas típicos de los documentos oficiales en PDF. El primero eran las
+líneas repetidas de maquetación en casi todas las hojas: encabezados
+institucionales, numeración de páginas, direcciones, pies de página de
+\textit{Lexis Finder}, enlaces web y sellos de firma electrónica. Eliminamos
+estas líneas (622 en total) detectando automáticamente cualquier texto que se
+repitiera en los márgenes de al menos el 35\,{\char37} de las páginas de un mismo PDF,
+además de filtros para URLs y firmas. De ese modo evitamos que términos ajenos
+al contenido real, como \texttt{www} o \texttt{lexis}, entraran al vocabulario.
+
+El segundo problema eran los saltos de línea insertados al final de cada renglón
+del PDF, que partían oraciones completas por la mitad. Si dejábamos esos cortes,
+la ventana de contexto de \textit{skip-gram} se rompería en lugares arbitrarios.
+Por eso reconstruimos los párrafos uniendo líneas consecutivas que pertenecen a
+la misma idea y juntando palabras cortadas con guion, pero respetando el inicio
+de cada artículo, capítulo y literal. En cambio, decidimos conservar las
+repeticiones propias de la redacción jurídica y académica (como referencias
+constitucionales compartidas entre resoluciones o términos frecuentes del
+dominio), porque forman parte del texto real y el propio modelo controla su peso
+mediante el submuestreo. El archivo final \texttt{datos/corpus.txt} pesa
+1,40\,MB en UTF-8 y reúne 199\,560 palabras distribuidas en 6\,688 párrafos.
+
+Sobre ese archivo actúa \texttt{datos/preprocesar.py}, que entrega al modelo una
+lista de oraciones tokenizadas (\texttt{list[list[str]]}). Primero pasamos todo
+el texto a minúsculas para no tratar por separado palabras como
+\textit{Reglamento} y \textit{reglamento}. Luego dividimos el contenido en
+oraciones usando los signos de cierre y pausa fuerte (\texttt{.}, \texttt{!},
+\texttt{?}, \texttt{;}, \texttt{:} y saltos de párrafo), de manera que una
+ventana de contexto nunca mezcle el final de una oración con el inicio de la
+siguiente. Dentro de cada segmento extraemos solo secuencias de letras del
+español con la expresión regular \texttt{[a-záéíóúüñ]+}, lo que conserva tildes
+y la letra \textit{ñ} mientras descarta numeraciones de artículos, años y signos
+de puntuación. Por último, omitimos los segmentos con menos de dos palabras, ya
+que una palabra aislada no produce ningún par centro--contexto.
+
+Con este preprocesamiento obtenemos 10\,782 oraciones válidas y 197\,108
+palabras en total, con un promedio de 18,28 palabras por oración. En la
+Tabla~\ref{tab:corpus_stats} se resumen las cifras del corpus y cómo cambia el
+tamaño del vocabulario $V$ al aplicar los tres umbrales de frecuencia mínima que
+luego se comparan en los experimentos. Como se espera en un texto de dominio
+específico, filtrar palabras que aparecen menos de tres veces reduce el
+vocabulario casi a la mitad (de 8\,258 a 4\,267), quitando términos muy raros o
+siglas aisladas que difícilmente recibirían suficientes actualizaciones durante
+el entrenamiento.
+
+\begin{table}[t]
+  \centering
+  \caption{Cifras del corpus tras ejecutar \texttt{datos/preprocesar.py}.}
+  \label{tab:corpus_stats}
+  \begin{tabular}{lr}
+    \toprule
+    \textbf{Indicador} & \textbf{Valor} \\
+    \midrule
+    Documentos oficiales & 12 \\
+    Oraciones válidas ($\ge 2$ palabras) & 10\,782 \\
+    Palabras totales (tokens) & 197\,108 \\
+    Promedio de palabras por oración & 18,28 \\
+    Vocabulario con \texttt{min\_count = 1} & 8\,258 \\
+    Vocabulario con \texttt{min\_count = 3} & 4\,267 \\
+    Vocabulario con \texttt{min\_count = 5} & 3\,117 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Ingeniería del modelo}
+Programamos la clase \texttt{Word2VecPropio} con Python y NumPy \cite{harris2020numpy}, sin bibliotecas que ya implementen Word2Vec. La clase sigue la interfaz que pide el enunciado: recibe los hiperparámetros en el constructor, guarda los atributos aprendidos con un guion bajo al final, tiene un parámetro \texttt{random\_state} para repetir los resultados y registra un historial por época que alimenta al simulador. En lugar de \texttt{fit} usa el método \texttt{entrenar}, que es el nombre que propone la ficha del tema. La Sección~\ref{sec:implementacion} detalla su diseño.
+
+\subsection{Diseño de los experimentos}
+\label{subsec:diseno}
+Cada experimento parte de una pregunta y cambia una sola variable, mientras las demás se quedan en la configuración de referencia. Esa configuración usa ventana 2, dimensión 50, cinco muestras negativas, submuestreo activo con umbral $10^{-5}$, frecuencia mínima 3, tasa de aprendizaje 0,025 y cinco épocas. La Tabla~\ref{tab:diseno} resume las variables y sus niveles. Los cinco primeros experimentos usan el 25\,{\char37} del corpus y el sexto varía justamente esa fracción. Reducir el texto permitió repetir todas las condiciones con cinco semillas, incluida la condición sin submuestreo, que es la más lenta.
+
+\begin{table}[htbp]
+\caption{Diseño de los experimentos. En negrita, el nivel de referencia.}
+\label{tab:diseno}
+\centering
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+N.\textsuperscript{o} & Variable & Símbolo & Niveles \\
+\midrule
+1 & Ventana & $m$ & 1, \textbf{2}, 5 \\
+2 & Dimensión & $d$ & 10, \textbf{50}, 100 \\
+3 & Muestras negativas & $K$ & 1, \textbf{5}, 15 \\
+4 & Submuestreo & $t=10^{-5}$ & \textbf{sí}, no \\
+5 & Frecuencia mínima & \texttt{min\_count} & 1, \textbf{3}, 5 \\
+6 & Tamaño del corpus & tokens & \textbf{25}, 50, 100\,{\char37} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textit{Semillas y repeticiones.} Cada nivel se entrenó con las semillas 11, 23, 37, 51 y 69, siempre las mismas. La semilla controla la inicialización de la matriz de entrada, el submuestreo y el sorteo de las muestras negativas. El orden de los segmentos del corpus se permutó una sola vez con la semilla 2026, y los cortes son anidados: el del 50\,{\char37} contiene al del 25\,{\char37}. Así, la variación entre repeticiones mide la sensibilidad del entrenamiento y no un cambio en los datos. En total se evaluaron 17 niveles, que corresponden a 12 configuraciones distintas y 60 entrenamientos.
+
+\textit{Métricas.} La métrica principal es la exactitud sobre 25 analogías de singular a plural formadas con palabras del corpus, por ejemplo \emph{estudiante} es a \emph{estudiantes} como \emph{docente} es a \emph{docentes}. Para cada analogía se calcula $v_b - v_a + v_c$ y se elige la palabra con mayor similitud coseno, sin contar las tres de la consulta. Cada acierto vale cuatro puntos porcentuales y se reportan la media y la desviación estándar muestral de las cinco semillas. Como apoyo cualitativo revisamos las tres palabras más similares de cinco términos del dominio y su proyección PCA en dos dimensiones. También registramos el tiempo de cada entrenamiento.
+
+\textit{Predicción previa.} Antes de ejecutar cada experimento escribimos qué esperábamos que pasara. Esa predicción aparece al inicio de cada subsección de la Sección~\ref{sec:experimentos} y se contrasta con la teoría en la Sección~\ref{sec:discusion}.
+
+\subsection{Aseguramiento de la calidad}
+La calidad se controló en dos niveles. El primero es la verificación del código: la implementación debía reproducir el ejemplo resuelto a mano y pasar las diez pruebas unitarias (Sección~\ref{sec:verificacion}). Solo después de que todas las pruebas pasaron se ejecutaron los experimentos. El segundo nivel es la evaluación de los vectores con la métrica y las repeticiones descritas arriba. Separar los dos niveles evita confundir un error de programación con un efecto de los hiperparámetros.
+
+\subsection{Despliegue y mantenimiento}
+El repositorio incluye \texttt{requirements.txt} con las versiones exactas de las dependencias, los datos y las semillas fijas, de modo que todo se ejecuta sin conexión. El cuaderno de demostración corre en menos de dos minutos y el simulador se abre con un solo comando (Sección~\ref{sec:simulador}). Como no se trata de un sistema en producción, adaptamos la fase de monitoreo al mantenimiento del código: cada integrante sube sus cambios al repositorio y las pruebas con \texttt{pytest} se vuelven a ejecutar para confirmar que nada dejó de funcionar.
+
+% ===== Sección de Sariri Saransig: Implementación (versión corregida) =====
+\section{Implementación}
+\label{sec:implementacion}
+
+\subsection{Diseño de la clase y herramientas}
+
+La implementación de Skip-gram con muestreo negativo traduce las operaciones del fundamento teórico a una estructura de datos que permite entrenar y consultar el modelo. Python se utiliza para organizar el flujo de control y NumPy para representar los vectores, seleccionar filas y efectuar productos matriciales. El uso de arreglos multidimensionales permite expresar las operaciones numéricas sin recurrir a una biblioteca que proporcione Word2Vec como modelo ya construido \cite{harris2020numpy}. La clase \texttt{Word2VecPropio}, ubicada en \texttt{src/\allowbreak modelo\_\allowbreak propio.py}, reúne la configuración, el estado aprendido y las operaciones necesarias para el entrenamiento \cite{grupo6word2vec2026}.
+
+El constructor separa los hiperparámetros de los atributos que se calculan durante el aprendizaje. La Tabla~\ref{tab:c3-config} presenta los valores iniciales de la clase, que pueden modificarse al crear una instancia. Estos valores no constituyen una configuración óptima ni equivalen necesariamente a los utilizados en los experimentos.
+
+\begin{table}[htbp]
+\caption{Configuración predeterminada de la clase \cite{grupo6word2vec2026}.}
+\label{tab:c3-config}
+\centering\footnotesize
+\begin{tabularx}{\columnwidth}{@{}l c X@{}}
+\toprule
+\textbf{Parámetro} & \textbf{Valor} & \textbf{Control}\\
+\midrule
+\texttt{dimension} & 50 & Componentes por vector\\
+\texttt{ventana} & 2 & Radio del contexto\\
+\texttt{negativas} & 5 & Negativas por par\\
+\texttt{tasa} & 0,025 & Magnitud del ajuste\\
+\texttt{epocas} & 5 & Recorridos del corpus\\
+\texttt{frecuencia\_minima} & 1 & Filtro del vocabulario\\
+\texttt{submuestreo} & False & Descarte opcional\\
+\texttt{random\_state} & 42 & Semilla del generador\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+La interfaz pública consta de tres métodos: \texttt{entrenar(corpus)}, que ajusta los pesos y devuelve la instancia; \texttt{vector(palabra)}, que recupera una representación; y \texttt{mas\_similares(palabra,n)}, que ordena las palabras cercanas. Los métodos internos separan las operaciones de preparación y actualización, lo que permite comprobar una sola iteración mediante \texttt{\_paso()} sin ejecutar todo el entrenamiento. La Figura~\ref{fig:c3-clase} resume la organización de la clase \cite{grupo6word2vec2026}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\scriptsize, node distance=3mm,
+ caja/.style={draw=black!75,rounded corners=1pt,align=left,inner sep=4pt,text width=3.28cm,minimum height=18mm}]
+\node[draw,rounded corners=1pt,fill=black!7,inner sep=5pt,font=\small\bfseries] (clase) {Word2VecPropio};
+\node[caja,below left=6mm and -1.2cm of clase] (a) {\textbf{Configuración}\\ \texttt{dimension, ventana}\\ \texttt{tasa, epocas, negativas}\\ \texttt{random\_state}};
+\node[caja,right=3mm of a] (b) {\textbf{Estado aprendido}\\ \texttt{vocab\_, frecuencias\_}\\ \texttt{W\_entrada\_, W\_salida\_}\\ \texttt{perdida\_, historial\_}};
+\node[caja,below=3mm of a] (c) {\textbf{Operaciones internas}\\ \texttt{\_generar\_pares()}\\ \texttt{\_muestreo\_negativo()}\\ \texttt{\_paso()}};
+\node[caja,right=3mm of c] (d) {\textbf{Interfaz pública}\\ \texttt{entrenar()}\\ \texttt{vector()}\\ \texttt{mas\_similares()}};
+\draw (clase.south) -- ++(0,-2mm) -| (a.north);
+\draw (clase.south) -- ++(0,-2mm) -| (b.north);
+\draw (a.south) -- (c.north);
+\draw (b.south) -- (d.north);
+\end{tikzpicture}
+\caption{Estructura funcional simplificada de la clase. Elaboración propia a partir del código \cite{grupo6word2vec2026}.}
+\Description{Diagrama de la clase Word2VecPropio con configuración, estado aprendido, operaciones internas e interfaz pública.}
+\label{fig:c3-clase}
+\end{figure}
+
+\subsection{Preparación e inicialización}
+
+La entrada de \texttt{entrenar()} es una colección de oraciones tokenizadas. La clase rechaza las oraciones recibidas como cadenas completas y los tokens vacíos o que no son cadenas. El vocabulario se construye contando las apariciones y conservando los términos que alcanzan la frecuencia mínima. A cada término se le asigna un índice consecutivo, según el orden de primera aparición, que permite localizar su fila en ambas matrices. Los tokens excluidos se retiran de cada oración antes de generar los pares. El conteo total original se conserva para calcular las frecuencias relativas del submuestreo \cite{grupo6word2vec2026}.
+
+La inicialización utiliza valores uniformes entre $-0{,}5/d$ y $0{,}5/d$ en la matriz de entrada, mientras que la matriz de salida se llena con ceros. Con ello, los productos punto iniciales son cero, pero los vectores centrales ya tienen valores distintos que permiten calcular los primeros ajustes de salida. En el primer paso con ambas matrices recién inicializadas, el gradiente del vector central es cero; la matriz de salida comienza a cambiar y permite que la entrada se modifique en pasos posteriores. La decisión se corresponde con la regla de actualización de los parámetros \cite{rong2014word2vec,grupo6word2vec2026}.
+
+\subsection{Generación de pares y muestras negativas}
+
+La ventana se implementa como un radio fijo y simétrico sobre cada oración filtrada. Los límites se ajustan al inicio y al final de la secuencia para evitar acceder a posiciones inexistentes. El generador produce los pares de índices uno a uno mediante \texttt{yield}, en lugar de conservar una lista completa de pares en memoria. Se excluye la posición central, no todas las apariciones de esa misma palabra. En consecuencia, dos ocurrencias de un mismo término pueden formar un par si están en posiciones distintas \cite{grupo6word2vec2026}.
+
+Cuando el submuestreo está activo, cada época vuelve a decidir qué tokens conserva, con umbral fijo de $10^{-5}$ y probabilidad limitada a uno. La selección ocurre antes de aplicar la ventana, por lo que las distancias se calculan sobre la secuencia reducida. Esta decisión implementa el criterio de descarte descrito en el fundamento teórico \cite{mikolov2013distributed,grupo6word2vec2026}.
+
+Para el muestreo negativo se construye una distribución acumulada a partir de los pesos de ruido. Cada número aleatorio uniforme se convierte en un índice mediante \texttt{np.searchsorted()}, que realiza una búsqueda binaria en el arreglo ordenado \cite{numpy126searchsorted}. El contexto positivo se rechaza y se repite el sorteo hasta completar la cantidad requerida. Los negativos pueden repetirse; no se excluye toda la ventana ni se exige que sean palabras semánticamente opuestas. El Código~\ref{lst:c3-muestreo} muestra la búsqueda utilizada \cite{grupo6word2vec2026}.
+
+\begin{lstlisting}[caption={Localización de una muestra negativa.},label={lst:c3-muestreo}]
+indice = np.searchsorted(
+    self.acumulada_ruido_,
+    numero,
+    side="right"
+)
+\end{lstlisting}
+
+\subsection{Actualización de parámetros}
+
+El método \texttt{\_paso()} reúne primero las filas de salida correspondientes al contexto positivo y a los negativos. Se conservan copias de los vectores anteriores al ajuste para calcular todos los gradientes sobre el mismo estado. Los productos punto se calculan en una sola operación matricial. La tasa de aprendizaje se mantiene constante durante todas las épocas, a diferencia de las estrategias que la reducen progresivamente. Esto facilita controlar los experimentos, aunque una tasa inadecuada puede producir ajustes poco útiles o inestables \cite{rong2014word2vec,grupo6word2vec2026}.
+
+Para obtener la pérdida, se reutilizan los productos punto del arreglo \texttt{z}. La función \texttt{np.logaddexp()} permite evaluar el logaritmo de una suma de exponenciales sin calcular directamente el logaritmo de una sigmoide que podría redondearse a cero \cite{numpy126logaddexp}. El Código~\ref{lst:c3-perdida} muestra este cálculo para el positivo y los negativos \cite{grupo6word2vec2026}.
+
+\begin{lstlisting}[caption={Cálculo estable de la pérdida.},label={lst:c3-perdida}]
+perdida = float(
+    np.logaddexp(0, -z[0])
+    + np.sum(np.logaddexp(0, z[1:]))
+)
+\end{lstlisting}
+
+El vector central se modifica una vez por par. Para los vectores de salida se utiliza \texttt{np.add.at()}, que acumula las contribuciones incluso si un índice aparece varias veces; una asignación indexada ordinaria puede perder actualizaciones repetidas \cite{numpy126at}. Así se conservan todas las contribuciones del gradiente calculado para ese par (Código~\ref{lst:c3-ajuste}) \cite{grupo6word2vec2026}.
+
+\begin{lstlisting}[caption={Actualización acumulativa de salida.},label={lst:c3-ajuste}]
+np.add.at(
+    self.W_salida_,
+    indices,
+    -self.tasa * gradiente_salida
+)
+\end{lstlisting}
+
+
+\subsection{Consultas, historial y ejecución}
+
+El método \texttt{vector()} devuelve una copia de la fila de entrada y genera un error si la palabra está fuera del vocabulario. En \texttt{mas\_similares()}, las normas y productos punto se calculan para todas las filas; se excluyen la consulta y los vectores de norma cero, y se ordenan los cosenos de mayor a menor. El método retorna hasta $n$ pares de palabra y similitud. De esta manera los experimentos y el simulador pueden consultar los mismos embeddings sin modificar el estado del modelo \cite{grupo6word2vec2026}.
+
+Al entrenar, se reinicia el generador con \texttt{random\_state}. Con los mismos datos, orden, parámetros y entorno numérico se facilita repetir la inicialización y los sorteos. El historial almacena la época cero y una copia de la matriz de entrada al completar cada época. También registra la media de las pérdidas calculadas antes de cada actualización y la cantidad de pares procesados en la época. La copia evita que el entrenamiento posterior altere las representaciones anteriores \cite{grupo6word2vec2026}.
+
+El entrenamiento también comprueba que la tasa sea positiva y finita, que el vocabulario tenga al menos dos términos y que cada época genere pares. Si el filtro o el submuestreo eliminan todos los pares, se informa del problema en lugar de calcular una media indefinida. Estos controles no sustituyen las pruebas unitarias del componente de verificación \cite{grupo6word2vec2026}.
+
+El costo aritmético de los productos y gradientes de un par es del orden de $(K+1)d$, sin incluir los sorteos. Cada intento de muestreo requiere una búsqueda de orden $\log V$; los rechazos pueden aumentar el número de intentos. Para $E$ épocas completadas, el historial conserva $(E+1)Vd$ valores adicionales de entrada. Estos costos se deducen de la estructura del código, no de una medición experimental. El tiempo real depende de la cantidad de pares, la configuración y el equipo; su comprobación se realiza en las secciones de evaluación y demostración. La clase permite entrenar sin conexión a internet una vez disponibles NumPy y los datos \cite{grupo6word2vec2026,numpy126searchsorted}.
+
+% ===== Parte de Jhonatan Guanulema: Verificación =====
+\section{Verificación}
+\label{sec:verificacion}
+
+Antes de correr los experimentos de la siguiente sección comprobamos que el
+código escrito en NumPy (\texttt{src/\allowbreak modelo\_\allowbreak propio.py}) y el preprocesamiento
+cumplen con las ecuaciones de la Sección~\ref{sec:fundamento} y con las propiedades básicas del
+algoritmo. Todas las comprobaciones quedaron automatizadas en la carpeta
+\texttt{tests/} usando \texttt{pytest}, de forma que cualquier cambio en el
+código pueda validarse de inmediato.
+
+\subsection{Reproducción del ejemplo resuelto a mano}
+El control más directo consistió en reproducir desde código las dos iteraciones
+calculadas a mano en las Tablas~\ref{tab:ejemplo} y~\ref{tab:ejemplo2}. En la
+prueba \texttt{test\_reproducir\_ejemplo\_a\_mano\_iteracion\_1\_y\_2}
+importamos \texttt{Word2VecPropio} desde \texttt{src.modelo\_propio}, lo
+instanciamos con $d=2$, ventana $m=1$, $K=1$ y tasa de aprendizaje
+$\eta=0{,}5$ (\texttt{tasa=0.5}), cargamos los mismos vectores iniciales de las
+palabras \textit{gato}, \textit{come}, \textit{mesa}, \textit{el} y
+\textit{pescado}, y ejecutamos una sola actualización por vez mediante el método
+interno \texttt{\_paso}.
+
+Como se observa en la Tabla~\ref{tab:verif_mano}, tanto la pérdida antes y
+después de cada paso como las componentes de los tres vectores actualizados
+coinciden con los resultados manuales hasta el cuarto decimal. En la primera
+iteración la pérdida baja de 1,3616 a 1,2867, y en la segunda pasa de 1,3602 a
+1,2973. Esta coincidencia descarta errores de signo en los gradientes, fallos en
+la función sigmoide o confusiones entre la matriz de entrada y la de salida.
+
+\begin{table}[t]
+  \centering
+  \caption{Resultados del cálculo manual (Sección~\ref{sec:fundamento}) frente a \texttt{Word2VecPropio}.}
+  \label{tab:verif_mano}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    \textbf{Valor comprobado} & \textbf{A mano} & \textbf{Código propio} \\
+    \midrule
+    \multicolumn{3}{l}{\textit{Iteración 1: par (gato, come), ruido = mesa}} \\
+    Pérdida inicial $L_0$ & 1,3616 & 1,3616 \\
+    $v_{\text{gato}}$ actualizado & $(0{,}3231;\ -0{,}0244)$ & $(0{,}3231;\ -0{,}0244)$ \\
+    $u_{\text{come}}$ actualizado & $(0{,}3488;\ -0{,}0756)$ & $(0{,}3488;\ -0{,}0756)$ \\
+    $u_{\text{mesa}}$ actualizado & $(-0{,}2500;\ 0{,}3750)$ & $(-0{,}2500;\ 0{,}3750)$ \\
+    Pérdida final $L_1$ & 1,2867 & 1,2867 \\
+    \midrule
+    \multicolumn{3}{l}{\textit{Iteración 2: par (gato, el), ruido = pescado}} \\
+    Pérdida inicial $L_0$ & 1,3602 & 1,3602 \\
+    $v_{\text{gato}}$ actualizado & $(0{,}3725;\ 0{,}0990)$ & $(0{,}3725;\ 0{,}0990)$ \\
+    $u_{\text{el}}$ actualizado & $(0{,}1797;\ 0{,}1940)$ & $(0{,}1797;\ 0{,}1940)$ \\
+    $u_{\text{pescado}}$ actualizado & $(-0{,}1798;\ -0{,}2940)$ & $(-0{,}1798;\ -0{,}2940)$ \\
+    Pérdida final $L_1$ & 1,2973 & 1,2973 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Pruebas unitarias}
+Junto con el ejemplo manual escribimos diez pruebas en total repartidas entre
+\texttt{tests/\allowbreak test\_\allowbreak preprocesar.py} y \texttt{tests/\allowbreak test\_\allowbreak word2vec.py}
+(Tabla~\ref{tab:pruebas_unitarias}). Las pruebas sobre el modelo verifican que
+las matrices \texttt{W\_entrada\_} y \texttt{W\_salida\_} tengan dimensiones
+$V \times d$, que las probabilidades de la distribución de ruido
+$P_n(w) \propto f(w)^{3/4}$ sean no negativas y sumen 1, que la pérdida promedio
+disminuya al avanzar las épocas y que dos entrenamientos con el mismo
+\texttt{random\_state} produzcan los mismos vectores. Por su parte, las pruebas
+del preprocesamiento revisan el rango de palabras del corpus, la ausencia de
+mayúsculas, números o signos tras limpiar y la construcción correcta del
+vocabulario. Al ejecutar \texttt{pytest -v} sobre el repositorio integrado con
+\texttt{src/\allowbreak modelo\_\allowbreak propio.py}, las diez pruebas pasaron en 7,29 segundos sin
+errores (Figura~\ref{fig:pytest}).
+
+\begin{table}[t]
+  \centering
+  \caption{Pruebas unitarias automatizadas en \texttt{tests/}.}
+  \label{tab:pruebas_unitarias}
+  \footnotesize
+  \begin{tabularx}{\columnwidth}{@{}>{\raggedright\arraybackslash}p{0.42\columnwidth}>{\raggedright\arraybackslash}X@{}}
+    \toprule
+    \textbf{Prueba} & \textbf{Qué comprueba} \\
+    \midrule
+    \texttt{test\_\allowbreak reproducir\_\allowbreak ejemplo\_\allowbreak a\_\allowbreak mano\_\allowbreak iteracion\_\allowbreak 1\_\allowbreak y\_\allowbreak 2} & Coincidencia exacta en las iteraciones 1 ($1{,}3616 \to 1{,}2867$) y 2 ($1{,}3602 \to 1{,}2973$). \\
+    \texttt{test\_\allowbreak dimensiones\_\allowbreak matrices\_\allowbreak y\_\allowbreak conteo\_\allowbreak parametros} & \texttt{W\_entrada\_} y \texttt{W\_salida\_} miden $V \times d$ y suman $2Vd$ parámetros. \\
+    \texttt{test\_\allowbreak distribucion\_\allowbreak ruido\_\allowbreak suma\_\allowbreak uno} & $P_n(w) \ge 0$ para todo $w$ y $\sum_w P_n(w) = 1$. \\
+    \texttt{test\_\allowbreak perdida\_\allowbreak disminuye\_\allowbreak entre\_\allowbreak epocas} & La pérdida de la última época es menor que la inicial. \\
+    \texttt{test\_\allowbreak reproducibilidad\_\allowbreak misma\_\allowbreak semilla} & Con igual \texttt{random\_state} los vectores resultantes coinciden. \\
+    5 pruebas de \texttt{test\_\allowbreak preprocesar.py} & Tamaño del corpus, limpieza de signos/números, separación de oraciones y vocabulario. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figuras/verificacion_pytest.jpg}
+  \caption{Ejecución de la batería de pruebas unitarias con \texttt{pytest -v}.}
+  \label{fig:pytest}
+\end{figure*}
+
+\subsection{Conteo de parámetros}
+A diferencia de una red neuronal con capas ocultas y términos de sesgo,
+\textit{skip-gram} con muestreo negativo guarda únicamente dos matrices de pesos:
+una para las palabras cuando actúan como centro (\texttt{W\_entrada\_}) y otra
+cuando aparecen como contexto o muestra negativa (\texttt{W\_salida\_}). Cada
+matriz tiene una fila por palabra del vocabulario y una columna por dimensión
+del vector, de modo que el total de parámetros que aprende el modelo es:
+\begin{equation}
+  N_{\text{parámetros}} = 2 \times V \times d.
+\end{equation}
+
+En nuestro corpus, el número de parámetros depende directamente del umbral de
+frecuencia mínima elegido para construir $V$ y de la dimensión $d$. La
+Tabla~\ref{tab:parametros_reales} recoge los valores reales sobre el corpus
+completo para los umbrales y dimensiones que se comparan en la fase experimental. Con la configuración
+intermedia (\texttt{min\_count = 3}, $V = 4\,267$ y $d = 50$), el modelo ajusta
+426\,700 parámetros; al subir a $d = 100$ sin filtrar palabras poco frecuentes
+(\texttt{min\_count = 1}), esa cifra llega a 1\,651\,600 parámetros. Por eso la memoria que ocupan las matrices crece
+linealmente con ambas variables. En los experimentos de dimensión y frecuencia mínima se usó el 25\,{\char37} del corpus, donde la configuración base (\texttt{min\_count = 3}, $V = 1\,941$ y $d = 50$) tiene 194\,100 parámetros.
+
+\begin{table}[t]
+  \centering
+  \caption{Número real de parámetros ($2 \times V \times d$) sobre el corpus ESPOCH--CES.}
+  \label{tab:parametros_reales}
+  \footnotesize
+  \begin{tabular}{@{}rrrrr@{}}
+    \toprule
+    \textbf{\texttt{min\_count}} & \textbf{$V$} & \textbf{$d = 10$} & \textbf{$d = 50$} & \textbf{$d = 100$} \\
+    \midrule
+    1 & 8\,258 & 165\,160 & 825\,800 & 1\,651\,600 \\
+    3 & 4\,267 &  85\,340 & 426\,700 &   853\,400 \\
+    5 & 3\,117 &  62\,340 & 311\,700 &   623\,400 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% --- Graficas de Dennis dibujadas en TikZ (misma letra que el documento) ---
+\definecolor{cincoazul}{HTML}{1F6F8B}
+\newcommand{\cincopuntos}[2]{%
+\begin{tikzpicture}[x=0.24cm,y=0.55cm,font=\footnotesize]
+\node[anchor=west] at (-7,0.2) {Exactitud media ({\char37}) y desviación estándar (pp)};
+\foreach \etiq/\media/\desv/\texto [count=\i] in {#1} {
+  \draw[black!15,line width=0.6pt] (-3,-\i) -- (17,-\i);
+  \node[anchor=west] at (-7,-\i) {\etiq};
+  \ifdim\desv pt>0pt
+    \draw[cincoazul,line width=0.9pt,|-|] ({\media-\desv},-\i) -- ({\media+\desv},-\i);
+  \fi
+  \fill[cincoazul] (\media,-\i) circle (2.2pt);
+  \node[anchor=west,cincoazul] at (18.5,-\i) {\texto};
+}
+\foreach \t in {0,5,10,15} \node at (\t,-#2-0.85) {\t};
+\end{tikzpicture}}
+
+\section{Experimentos y resultados}
+\label{sec:experimentos}
+
+Se estudió cómo cambia la recuperación de relaciones de singular a plural al modificar un factor de entrenamiento cada vez. Para los primeros cinco experimentos se fijaron ventana 2, dimensión 50, cinco negativas, submuestreo activo, frecuencia mínima 3, tasa de aprendizaje 0,025 y cinco épocas como configuración de referencia. Se utilizó el 25\% del corpus para que fuera viable repetir incluso la condición sin submuestreo. En el sexto experimento se varió la cantidad de texto manteniendo los hiperparámetros de referencia.
+
+Después del preprocesamiento se obtuvieron 10\,782 segmentos y 197\,108 tokens. Los segmentos se permutaron una sola vez con semilla 2026. Cada corte tomó segmentos completos de esa secuencia hasta alcanzar la fracción prevista de tokens. Así, el corte del 50\% contiene todo el del 25\%. Para el entrenamiento se usaron las semillas 11, 23, 37, 51 y 69 en todos los niveles. La configuración de referencia se compartió entre los seis experimentos. En conjunto se evaluaron 17 niveles que corresponden a 12 configuraciones distintas y 60 entrenamientos.
+
+La lista de evaluación contiene 25 analogías construidas con términos del corpus. Por ejemplo, para \emph{estudiante, estudiantes, docente}, la respuesta esperada es \emph{docentes}. Para cada consulta se calculó $v_b-v_a+v_c$ y se eligió la palabra con mayor similitud coseno, excluyendo las tres de la consulta. Se contó un acierto si esa primera palabra coincidía con la respuesta esperada. Las cuatro palabras de cada analogía estuvieron presentes en todos los vocabularios. Por ello, cada acierto representa cuatro puntos porcentuales en una repetición.
+
+Las figuras muestran la exactitud media y la desviación estándar muestral entre las cinco semillas. Esta dispersión describe la sensibilidad a la inicialización y al muestreo durante el entrenamiento. La lista de preguntas y los cortes de texto permanecieron fijos.
+
+\subsection{Tamaño de la ventana}
+\textit{¿Ayuda ampliar el contexto de cada palabra?} Con una ventana de radio 1, el modelo aprende de las palabras contiguas. Con radio 5 incorpora términos más alejados. Esperábamos que cambiaran los vecinos: el contexto inmediato podía favorecer relaciones gramaticales como el plural, mientras que un contexto mayor podía recuperar asociaciones temáticas.
+
+Con radio 1 hubo dos aciertos, ambos con la semilla 37. La media fue del 1,6\% y la desviación estándar de 3,6 puntos porcentuales. Con radios 2 y 5 ninguna semilla recuperó el plural esperado en primer lugar. La ventaja de la ventana corta dependió de una sola repetición.
+
+\begin{figure}[htbp]\centering
+\cincopuntos{1/1.6/3.6/{1,6 $\pm$ 3,6}, 2/0/0/{0,0 $\pm$ 0,0}, 5/0/0/{0,0 $\pm$ 0,0}}{3}
+\caption{Tamaño de la ventana. Exactitud sobre 25 analogías. Los puntos indican la media y las barras una desviación estándar entre cinco semillas.}\label{fig:dennis-ventana}\end{figure}
+
+Con la semilla 11, el primer vecino de \emph{estudiante} fue \emph{posgrado} con radio 1, \emph{se} con radio 2 y \emph{espoch} con radio 5. El cambio de ventana alteró qué palabra aparecía primero, pero estos tres ejemplos por sí solos no establecen qué ventana produce mejores vecinos.
+
+\subsection{Dimensión del vector}
+\textit{¿Se recuperan mejor los plurales con más dimensiones?} Pasar de 10 a 50 o 100 componentes permite representar más diferencias entre contextos. Esperábamos alguna mejora si el corpus contenía suficientes ejemplos para estimar esos componentes durante las cinco épocas.
+
+La exactitud fue del 0\% en las tres dimensiones y en las cinco semillas. Con 1\,941 palabras en el vocabulario, pasar de 10 a 100 dimensiones multiplicó por diez el número de parámetros de las dos matrices. Esa capacidad adicional no produjo aciertos en esta prueba.
+
+\begin{figure}[htbp]\centering
+\cincopuntos{10/0/0/{0,0 $\pm$ 0,0}, 50/0/0/{0,0 $\pm$ 0,0}, 100/0/0/{0,0 $\pm$ 0,0}}{3}
+\caption{Dimensión del vector. Exactitud sobre 25 analogías. Los puntos indican la media y las barras una desviación estándar entre cinco semillas.}\label{fig:dennis-dimension}\end{figure}
+
+Los vecinos sí cambiaron. Para \emph{estudiante}, con la semilla 11 aparecieron primero \emph{podrán}, \emph{se} y \emph{en}, respectivamente. El empate en exactitud indica que ninguna configuración situó el plural esperado en primer lugar. La métrica no distingue si una respuesta pasó, por ejemplo, de una posición baja a la segunda.
+
+\subsection{Número de muestras negativas}
+\textit{¿Qué se gana al aumentar el número de ejemplos negativos por par positivo?} Esperábamos que más ejemplos de contraste ayudaran a distinguir los contextos observados de los muestreados al azar. También esperábamos que cada época costara más al aumentar $K$.
+
+Con $K=1$ y $K=5$ no hubo aciertos. Con $K=15$ hubo uno, en la semilla 37. Esto equivale a una media del 0,8\% y una desviación de 1,8 puntos. El resultado no se repitió con las otras cuatro semillas.
+
+\begin{figure}[htbp]\centering
+\cincopuntos{1/0/0/{0,0 $\pm$ 0,0}, 5/0/0/{0,0 $\pm$ 0,0}, 15/0.8/1.8/{0,8 $\pm$ 1,8}}{3}
+\caption{Número de muestras negativas. Exactitud sobre 25 analogías. Los puntos indican la media y las barras una desviación estándar entre cinco semillas.}\label{fig:dennis-negativas}\end{figure}
+
+El tiempo medio por entrenamiento pasó de 2,8 segundos con una negativa a 3,4 con cinco y 5,4 con quince. El costo aumentó en el orden previsto. El único acierto con quince negativas aporta poca evidencia para recomendar ese valor por su exactitud.
+
+\subsection{Submuestreo de palabras frecuentes}
+\textit{¿Qué cambia al descartar parte de las apariciones de palabras frecuentes?} Esperábamos que reducir su presencia limitara el predominio de palabras funcionales, aunque también podía eliminar contextos útiles. Se mantuvieron constantes el corte del corpus, el vocabulario, la tasa de aprendizaje y las cinco épocas.
+
+Sin submuestreo se acertaron 4, 3, 3, 4 y 2 analogías de 25, en el orden de las semillas indicado arriba. La media fue del 12,8\% y la desviación de 3,3 puntos. Con submuestreo se registraron cero aciertos en las cinco repeticiones. Las dos condiciones tuvieron las mismas 1\,941 palabras disponibles.
+
+\begin{figure}[htbp]\centering
+\cincopuntos{Sin/12.8/3.3/{12,8 $\pm$ 3,3}, Con/0/0/{0,0 $\pm$ 0,0}}{2}
+\caption{Submuestreo de palabras frecuentes. Exactitud sobre 25 analogías. Los puntos indican la media y las barras una desviación estándar entre cinco semillas.}\label{fig:dennis-submuestreo}\end{figure}
+
+El tiempo medio pasó de 64,3 segundos sin submuestreo a 3,4 segundos con él. Conservar todas las apariciones favoreció esta tarea en las cinco semillas. Igualar el número de épocas permite comparar las dos opciones tal como se usan, pero no iguala el número de pares procesados. El resultado no aísla qué parte de la diferencia se debe a la selección de palabras y cuál al número de actualizaciones.
+
+\subsection{Frecuencia mínima}
+\textit{¿Cómo afecta descartar palabras con pocas apariciones?} Al exigir más apariciones, esperábamos reducir la presencia de vectores estimados a partir de pocos contextos. El mismo filtro podía eliminar términos útiles o dejar alguna analogía fuera del vocabulario.
+
+Con mínimos de 1, 3 y 5 apariciones se conservaron 4\,818, 1\,941 y 1\,271 palabras, respectivamente. Las 25 analogías siguieron siendo evaluables en los tres casos. Con el mínimo 1 hubo un acierto en la semilla 51 y otro en la 69. Los otros dos umbrales dieron cero aciertos.
+
+\begin{figure}[htbp]\centering
+\cincopuntos{1/1.6/2.2/{1,6 $\pm$ 2,2}, 3/0/0/{0,0 $\pm$ 0,0}, 5/0/0/{0,0 $\pm$ 0,0}}{3}
+\caption{Frecuencia mínima. Exactitud sobre 25 analogías. Los puntos indican la media y las barras una desviación estándar entre cinco semillas.}\label{fig:dennis-frecuencia_minima}\end{figure}
+
+El efecto más claro del filtro fue la reducción del vocabulario. La cobertura constante permite descartar que falten respuestas esperadas como explicación de los ceros. El filtro también modifica el conjunto de candidatos entre los que debe competir cada plural.
+
+\subsection{Tamaño del corpus}
+\textit{¿Mejora la recuperación del plural al entrenar con más texto?} Con más oraciones, esperábamos observar las palabras en más contextos y obtener relaciones más estables. Para separar el efecto del tamaño del efecto de una nueva selección de documentos, se usaron tres cortes anidados de la misma permutación de segmentos.
+
+Los cortes del 25\%, 50\% y 100\% reunieron 49\,280, 98\,573 y 197\,108 tokens. Con frecuencia mínima 3, el vocabulario creció de 1\,941 a 2\,964 y 4\,267 términos. Solo el corte intermedio produjo un acierto, con la semilla 11. Las medias fueron 0\%, 0,8\% y 0\%, respectivamente.
+
+\begin{figure}[htbp]\centering
+\cincopuntos{{25\,{\char37}}/0/0/{0,0 $\pm$ 0,0}, {50\,{\char37}}/0.8/1.8/{0,8 $\pm$ 1,8}, {100\,{\char37}}/0/0/{0,0 $\pm$ 0,0}}{3}
+\caption{Tamaño del corpus. Exactitud sobre 25 analogías. Los puntos indican la media y las barras una desviación estándar entre cinco semillas.}\label{fig:dennis-tamano_corpus}\end{figure}
+
+El tiempo medio aumentó de 3,4 a 10,2 y 23,0 segundos. Aunque el modelo vio más contextos, también tuvo que elegir entre más candidatos. Con cinco épocas, submuestreo activo y esta lista de plurales, el aumento de texto no produjo una mejora sostenida de la exactitud.
+
+\subsection{Palabras similares y proyección en dos dimensiones}
+Para examinar qué aprendió el modelo, se eligieron cinco términos del corpus normativo. Se utilizó la configuración de referencia con el 25\% del texto, 50 dimensiones y semilla 11. La Tabla~\ref{tab:c5-vecinos} recoge los tres primeros vecinos de cada consulta, ordenados por similitud coseno entre los vectores de entrada.
+
+\begin{table*}[htbp]
+\caption{Tres palabras más similares por consulta. Entre paréntesis se indica el coseno en el espacio original de 50 dimensiones.}
+\label{tab:c5-vecinos}
+\centering
+\begin{tabular}{llll}
+\toprule
+Consulta & Primer vecino & Segundo vecino & Tercer vecino \\
+\midrule
+estudiante & se (0,979) & que (0,979) & ley (0,978) \\
+docente & utilizar (0,799) & desarrollar (0,787) & establecimiento (0,781) \\
+universidad & contacto (0,831) & libro (0,829) & escrita (0,829) \\
+investigación & de (0,995) & para (0,995) & a (0,995) \\
+aprendizaje & al (0,979) & los (0,978) & con (0,977) \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Para \emph{investigación}, el modelo recuperó \emph{de}, \emph{para} y \emph{a}, las tres con cosenos que redondean a 0,995. Para \emph{estudiante}, el primer vecino fue \emph{se}. Estos ejemplos muestran que un coseno alto puede asociar una palabra del dominio con términos gramaticales frecuentes.
+
+La Figura~\ref{fig:c5-pca} muestra las mismas cinco consultas. Se centraron sus vectores y se proyectaron sobre las dos direcciones de mayor variación entre esos cinco puntos. En el primer componente, \emph{investigación} se separa de los otros cuatro términos. En el segundo, \emph{docente} y \emph{universidad} ocupan posiciones distintas pese a tener coordenadas próximas en el primero. La tabla considera todo el vocabulario y conserva las 50 dimensiones, por lo que los vecinos se interpretan a partir de sus cosenos originales.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[font=\footnotesize]
+\draw[black!55,line width=0.6pt] (-0.100,3.900) -- (-0.100,-0.100) -- (6.200,-0.100);
+\fill[cincoazul] (3.929,2.042) circle (2.2pt) node[anchor=south west,black,inner sep=2pt] {estudiante};
+\fill[cincoazul] (6.000,2.643) circle (2.2pt) node[anchor=south west,black,inner sep=2pt] {docente};
+\fill[cincoazul] (5.815,0.000) circle (2.2pt) node[anchor=south west,black,inner sep=2pt] {universidad};
+\fill[cincoazul] (0.000,1.367) circle (2.2pt) node[anchor=south west,black,inner sep=2pt] {investigación};
+\fill[cincoazul] (3.901,3.600) circle (2.2pt) node[anchor=south west,black,inner sep=2pt] {aprendizaje};
+\node[below=4pt] at (3.000,-0.100) {Componente principal 1};
+\node[rotate=90,above=4pt] at (-0.100,1.800) {Componente principal 2};
+\end{tikzpicture}
+\caption{Proyección PCA de cinco términos del corpus. Cada punto corresponde a una palabra de consulta de la Tabla~\ref{tab:c5-vecinos}.}
+\label{fig:c5-pca}
+\end{figure}
+
+\paragraph{Alcance de los resultados.} La diferencia más consistente se observó en el submuestreo: al desactivarlo se recuperaron plurales en las cinco semillas, con un costo de entrenamiento mayor. Para los demás factores, las diferencias de exactitud correspondieron a dos aciertos acumulados o menos por nivel. Las preguntas comparten pares de palabras y miden una sola relación morfológica en textos normativos. Por ello, los resultados permiten describir este comportamiento concreto y dejan abierta la evaluación de otras relaciones semánticas.
+
+\section{Simulador interactivo}
+\label{sec:simulador-c6}
+\label{sec:simulador}
+
+\subsection{Descripción del simulador}
+\label{subsec:c6-descripcion}
+
+El simulador es una aplicación interactiva desarrollada con Streamlit
+para observar el entrenamiento de un modelo Word2Vec. En particular,
+utiliza la clase \texttt{Word2VecPropio}, implementada por el grupo, y el
+corpus normativo ESPOCH-CES. Su propósito es mostrar de forma visual
+cómo se modifican las representaciones vectoriales de las palabras a
+medida que el modelo procesa el texto. Para iniciar la aplicación, se
+ejecuta el comando \texttt{streamlit run simulador/app.py} desde la
+carpeta del proyecto. Una vez abierta, el usuario puede seleccionar una
+época y explorar la proyección PCA de los vectores, consultar palabras
+similares y observar la curva de pérdida. El modelo conserva un historial
+de los vectores de entrada de cada época: la época 0 representa el estado
+inicial, antes de entrenar, y las épocas siguientes muestran los cambios
+producidos durante el aprendizaje. Para que el gráfico sea legible, se
+dibujan las palabras más frecuentes que no son palabras vacías, además
+de la palabra consultada y sus términos más similares.
+
+El entrenamiento se realiza por pares de palabras y requiere un tiempo
+considerable al utilizar el corpus completo. En cada época se procesan
+aproximadamente 687\,764 pares y el entrenamiento tarda unos 27 segundos.
+Por este motivo, el simulador establece dos épocas como valor
+predeterminado: el proceso completo toma alrededor de 55 segundos y se
+mantiene dentro del límite de dos minutos previsto por la aplicación.
+Antes de iniciar, el simulador estima la duración y evita ejecuciones
+que excedan ese límite. Además de la interfaz, el proyecto incluye el
+cuaderno \texttt{notebooks/demo.ipynb}, que permite ejecutar una
+demostración del modelo y modificar sus hiperparámetros desde la primera
+celda. Este cuaderno sirve como alternativa para experimentar con el
+entrenamiento y consultar resultados sin utilizar la interfaz gráfica.
+
+\subsection{Controles del simulador}
+\label{subsec:c6-controles}
+
+Los controles principales se encuentran en el panel lateral de la
+aplicación. Allí se pueden modificar los hiperparámetros del modelo,
+como la dimensión de los vectores, el tamaño de la ventana de contexto,
+el número de muestras negativas, la tasa de aprendizaje, la cantidad de
+épocas y la semilla aleatoria. También se puede ajustar el porcentaje
+del corpus que se utilizará, activar el submuestreo y establecer la
+frecuencia mínima para que una palabra forme parte del vocabulario.
+Estos valores permiten observar cómo distintas configuraciones afectan
+el tiempo de ejecución y la calidad de las relaciones aprendidas.
+
+Los cambios realizados en los controles no inician inmediatamente un
+nuevo entrenamiento. El modelo se vuelve a entrenar cuando se pulsa el
+botón \textit{Entrenar}; de esta manera, es posible ajustar varios valores
+antes de comenzar una ejecución. Después del entrenamiento, el deslizador
+de época permite recorrer el historial y observar los vectores en
+distintos momentos. En el área de resultados también se puede elegir una
+palabra para consultar sus términos más similares y definir cuántos
+resultados mostrar. En el panel lateral, debajo del botón, se puede
+modificar la cantidad de palabras incluidas en el gráfico. La opción de
+zoom automático adapta los ejes a los valores de cada época, lo cual
+resulta especialmente útil al examinar la época 0. Las funciones de los
+controles se resumen en la Tabla~\ref{tab:c6-controles}.
+
+\begin{table*}[htbp]
+  \centering
+  \caption{Controles del simulador.}
+  \label{tab:c6-controles}
+  \small
+  \begin{tabularx}{\textwidth}{@{}l c c X@{}}
+    \toprule
+    \textbf{Control} & \textbf{Rango} & \textbf{Defecto} & \textbf{Función} \\
+    \midrule
+    Dimensión & 2--50 & 20 &
+      Tamaño del vector $\cdot$ más detalle representacional $\cdot$ mayor costo de cálculo \\
+    Ventana & 1--3 & 2 &
+      Palabras vecinas a cada lado $\cdot$ alcance del contexto \\
+    Negativas & 1--10 & 5 &
+      Palabras elegidas al azar $\cdot$ ejemplos que el modelo debe distinguir \\
+    Tasa de aprendizaje & 0,001--0,1 & 0,025 &
+      Tamaño de cada actualización $\cdot$ valor alto: entrenamiento inestable \\
+    Épocas & 1--10 & 2 &
+      Pasadas completas por el corpus $\cdot$ más pasadas: mayor tiempo \\
+    Semilla & 0--9999 & 42 &
+      Inicialización reproducible $\cdot$ mismos resultados al repetir la ejecución \\
+    Tamaño del corpus & 5--100\,\% & 100\,\% &
+      Porcentaje de oraciones utilizadas $\cdot$ menor porcentaje: más rapidez y posible pérdida de calidad \\
+    Submuestreo & sí / no & no &
+      Reducción de palabras muy frecuentes (de, la, el) \\
+    Frecuencia mínima & 1--20 & 5 &
+      Descarte de palabras poco frecuentes $\cdot$ vocabulario resultante más pequeño \\
+    Época a visualizar & 0--épocas & última &
+      Selección del estado de los vectores que se desea observar \\
+    Palabra / cuántas & vocabulario / 1--10 & rector / 5 &
+      Palabra de consulta $\cdot$ similitud coseno $\cdot$ cantidad de vecinos mostrados \\
+    Palabras en el gráfico & 20--150 & 60 &
+      Cantidad de palabras representadas en la proyección PCA \\
+    Zoom automático & sí / no & no &
+      Ajuste de ejes en cada época $\cdot$ facilita observar la época 0 \\
+    \bottomrule
+  \end{tabularx}
+\end{table*}
+
+\subsection{Evolución de los vectores durante el entrenamiento}
+\label{subsec:c6-evolucion}
+
+Antes de entrenar, los vectores se inicializan con valores pequeños y
+aleatorios. Por eso, en la época 0 los puntos aparecen muy agrupados en
+la proyección PCA y las distancias entre ellos son difíciles de
+interpretar. La opción de zoom automático ajusta los ejes a esa escala
+reducida y permite distinguir mejor la distribución inicial, como se
+observa en la Figura~\ref{fig:c6-inicio}. En esta etapa, al consultar la
+palabra \textit{rector}, aparecen como términos cercanos «emitirá»,
+«seleccionará», «perfeccionamiento», «un» e «investigativa». Estas
+palabras todavía no forman un conjunto coherente con el significado de
+\textit{rector}; esto es esperable porque el modelo aún no ha aprendido
+las relaciones de contexto presentes en el corpus.
+
+Después de una época, los vectores comienzan a desplazarse y el modelo
+empieza a organizar las palabras según los contextos en los que aparecen.
+Sin embargo, el resultado todavía es preliminar: las palabras cercanas
+a \textit{rector} incluyen «específico», «estatuto», «alcance»,
+«vigencia» y «república», por lo que se observa cierta relación con el
+ámbito institucional, aunque la agrupación aún no es completamente
+precisa. La Figura~\ref{fig:c6-mitad} muestra este estado intermedio del
+entrenamiento.
+
+En la época 2, las relaciones son más interpretables. Entre las palabras
+más similares a \textit{rector} aparecen «representante», con una
+similitud coseno de 0,88, además de «rectorado» y «encargado». Estos
+resultados sugieren que el modelo comienza a asociar el término con
+palabras vinculadas al cargo y a la institución. La distribución de los
+vectores al final de las dos épocas se presenta en la
+Figura~\ref{fig:c6-final}. La curva de pérdida también muestra una
+mejora: su valor desciende de 2,48 en la época 1 a 2,13 en la época 2.
+Esta disminución indica que el modelo reduce el error promedio durante
+el entrenamiento, aunque por sí sola no garantiza que todas las
+relaciones semánticas sean correctas.
+
+La principal limitación observada es que dos épocas no son suficientes
+para que el modelo resuelva de forma consistente relaciones más
+complejas, como la analogía entre \textit{rector}, \textit{rectora} y
+\textit{vicerrector}. Por tanto, los resultados deben interpretarse como
+una demostración del proceso de aprendizaje y no como un modelo
+lingüístico definitivo. Aumentar el número de épocas puede mejorar
+algunas asociaciones, pero también incrementa el tiempo de ejecución;
+por ello, el simulador permite observar el equilibrio entre duración
+del entrenamiento y calidad de los vectores.
+
+\begin{figure*}[htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{figuras/c6_captura_inicio.png}
+  \caption{Simulador en la época 0, antes de entrenar (con zoom automático).}
+  \label{fig:c6-inicio}
+\end{figure*}
+
+\begin{figure*}[htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{figuras/c6_captura_mitad.png}
+  \caption{Simulador a la mitad del entrenamiento (época 1).}
+  \label{fig:c6-mitad}
+\end{figure*}
+\begin{figure*}[htbp]
+  \centering
+  \includegraphics[width=0.62\textwidth]{figuras/c6_captura_final.png}
+  \caption{Simulador al final del entrenamiento (época 2).}
+  \label{fig:c6-final}
+\end{figure*}
+
+% ===== Parte de Alejandro Villena: Discusión y conclusiones =====
+\section{Discusión y conclusiones}
+\label{sec:discusion}
+
+\subsection{Discusión}
+Los experimentos de la Sección~\ref{sec:experimentos} dejan un resultado claro y varios resultados débiles. El claro es el submuestreo: sin él, el modelo recuperó plurales en las cinco semillas, con una media de 12,8\,{\char37}, y con él no acertó ninguno. En los demás factores la exactitud quedó entre 0 y 1,6\,{\char37}, es decir, dos aciertos o menos en cinco repeticiones. Para leer bien estos números conviene explicarlos con el fundamento de la Sección~\ref{sec:fundamento}.
+
+\textit{Submuestreo.} El submuestreo descarta cada aparición de una palabra $w$ con probabilidad $1-\sqrt{t/f(w)}$. El umbral $t=10^{-5}$ se propuso para corpus de miles de millones de palabras \cite{mikolov2013distributed}. En un corte de unas 49\,000 palabras como el nuestro, casi todas las palabras superan esa frecuencia relativa. Por ejemplo, \emph{de} aparece alrededor de 4\,800 veces y solo se conserva el 1\,{\char37} de sus apariciones. Al aplicar la fórmula a todo el vocabulario estimamos que en cada época queda solo entre el 14 y el 16\,{\char37} de los tokens. Con menos tokens hay muchos menos pares y menos actualizaciones, lo que concuerda con la caída del tiempo de 64,3 a 3,4 segundos. Por eso el modelo con submuestreo vio muy pocos ejemplos en cinco épocas y no alcanzó a ordenar los plurales. Levy, Goldberg y Dagan mostraron que decisiones de configuración como esta pueden pesar tanto como la elección del algoritmo \cite{levy2015similarity}. Aun así, como ya advierte la Sección~\ref{sec:experimentos}, el experimento no separa el efecto de quitar palabras frecuentes del efecto de hacer menos actualizaciones.
+
+Este punto también ayuda a entender los demás resultados. Los otros cinco experimentos usaron el submuestreo activo como referencia, así que todos partieron de un modelo con pocas actualizaciones. Cuando la referencia casi no acierta, la métrica queda en el piso y es difícil que un cambio en otra variable muestre una mejora. Por eso los ceros en dimensión, negativas y tamaño del corpus no indican que esas variables no importen, sino que esta configuración no permitió observar su efecto.
+
+\textit{Ventana.} La ventana de radio 1 fue la única con aciertos. Una explicación es que con una ventana corta el contexto de una palabra lo forman sus vecinas inmediatas, como artículos y adjetivos, que en español concuerdan en número con el sustantivo (\emph{el estudiante}, \emph{los estudiantes}). Ese contexto favorece relaciones gramaticales como el plural, mientras que una ventana más grande incorpora palabras lejanas que reflejan más el tema del texto. Los dos aciertos salieron de una sola semilla, así que el resultado es un indicio y no una prueba.
+
+\textit{Dimensión.} El número de parámetros es $2Vd$ (Sección~\ref{sec:verificacion}). Con 1\,941 palabras, pasar de 10 a 100 dimensiones sube de 38\,820 a 388\,200 parámetros. Más parámetros necesitan más ejemplos para ajustarse, y con el submuestreo activo el modelo recibió pocos pares. En ese escenario la capacidad adicional no tenía con qué aprovecharse, y la exactitud fue cero en las tres dimensiones.
+
+\textit{Muestras negativas.} Con más negativas cada par positivo se contrasta con más palabras de ruido. Mikolov y su equipo recomiendan entre 5 y 20 negativas para conjuntos pequeños \cite{mikolov2013distributed}. El único acierto apareció con $K=15$, lo que va en esa dirección, aunque es una sola semilla. El costo sí se comportó como predice el fundamento: cada paso actualiza $K+1$ vectores de salida, y el tiempo medio subió de 2,8 a 5,4 segundos.
+
+\textit{Frecuencia mínima.} Con frecuencia mínima 1 hubo dos aciertos, y con 3 o 5 ninguno. El filtro no solo quita palabras del vocabulario: también las borra de las oraciones antes de formar los pares (Sección~\ref{sec:implementacion}). Con un umbral alto las oraciones quedan más cortas y se pierden contextos. Con el umbral 1 se conservan todos los tokens, aunque los vectores de las palabras raras se estimen con pocos ejemplos.
+
+\textit{Tamaño del corpus.} Más texto tampoco mejoró la exactitud. Al pasar del 25 al 100\,{\char37} el vocabulario creció de 1\,941 a 4\,267 palabras, así que cada analogía compite con más candidatos. Además, el submuestreo sigue descartando la mayoría de los tokens en cada corte y el número de épocas se mantuvo en cinco. Los trabajos originales muestran mejoras con corpus de cientos de millones de palabras \cite{mikolov2013efficient}, muy por encima de nuestras 197\,108.
+
+\textit{Vecinos y simulador.} La Tabla~\ref{tab:c5-vecinos} muestra cosenos muy altos, de hasta 0,995, entre términos del dominio y palabras gramaticales como \emph{de} o \emph{para}. Esto es coherente con un modelo que se actualizó poco. La matriz de salida empieza en cero y la de entrada con valores pequeños, así que al inicio los vectores se mueven sobre todo en la dirección que marcan los contextos más frecuentes, que casi todas las palabras comparten. Si muchos vectores apuntan hacia un lado parecido, el coseno entre ellos sube aunque las palabras no tengan relación. El simulador de la Sección~\ref{sec:simulador} permite ver este proceso: en la época 0 los puntos aparecen agrupados y se van separando a medida que avanza el entrenamiento.
+
+En conjunto, los resultados muestran algo central del aprendizaje autosupervisado. El modelo no recibe etiquetas, así que todo lo que aprende depende de cuántos pares de contexto ve y de qué tan informativos son. Con un corpus pequeño, las decisiones que reducen esos pares, como un submuestreo demasiado agresivo, pesan más que la capacidad del modelo.
+
+\subsection{Limitaciones}
+El modelo da un solo vector a cada palabra. Por eso no distingue los significados de palabras como \emph{banco}. Tampoco tiene vectores para palabras que no estaban en el corpus. Nuestro corpus es pequeño si lo comparamos con los de otros trabajos.
+
+Los resultados también tienen límites que vienen del diseño. La métrica principal mide una sola relación, el plural, con 25 analogías y solo en primer lugar. Cada acierto vale cuatro puntos y la métrica no distingue una respuesta que quedó segunda de una que quedó muy lejos. Además, las analogías comparten palabras, así que no son del todo independientes.
+
+Los cinco primeros experimentos usaron el 25\,{\char37} del corpus y el submuestreo activo como referencia, lo que dejó la exactitud cerca de cero. Se fijó el número de épocas y no el número de actualizaciones, por lo que al cambiar el submuestreo o el tamaño del corpus también cambió cuánto entrenó el modelo. El umbral $t$ y la tasa de aprendizaje no se exploraron. Finalmente, el corpus pertenece a un solo dominio, el normativo universitario, y los vectores reflejan ese estilo; no deben usarse como una representación general del español.
+
+\subsection{Conclusiones}
+\begin{itemize}
+  \item Explicamos qué hace Word2Vec, para qué se usa y cuándo conviene usarlo, y desarrollamos el fundamento de skip-gram con muestreo negativo con un ejemplo de dos iteraciones resuelto a mano.
+  \item Programamos \texttt{Word2VecPropio} solo con NumPy. El código reproduce el ejemplo a mano hasta el cuarto decimal y pasa las diez pruebas unitarias, por lo que implementa correctamente las ecuaciones del modelo.
+  \item En el corpus ESPOCH--CES, el factor con efecto más claro fue el submuestreo: desactivarlo subió la exactitud en analogías de plural de 0 a 12,8\,{\char37}, a cambio de un entrenamiento unas 19 veces más lento. El umbral $10^{-5}$, pensado para corpus enormes, descarta cerca del 85\,{\char37} de nuestros tokens.
+  \item Las demás variables no mostraron diferencias claras con esta configuración. La teoría explica por qué: con pocas actualizaciones, más dimensiones o más texto no alcanzan a aprovecharse.
+  \item El simulador muestra época a época cómo los vectores pasan de estar agrupados a separarse, lo que ayuda a explicar el entrenamiento.
+  \item La lección principal es que, en un corpus pequeño, las decisiones sobre los datos y sobre cuántos pares ve el modelo pesan más que el tamaño del modelo.
+\end{itemize}
+
+\subsection{Trabajo futuro}
+\begin{itemize}
+  \item Probar umbrales de submuestreo más altos, como $10^{-4}$ o $10^{-3}$, y comparar las condiciones con el mismo número de actualizaciones en lugar del mismo número de épocas.
+  \item Repetir los experimentos con el corpus completo y sin submuestreo como referencia, para ver si aparecen los efectos de la ventana, la dimensión y las negativas.
+  \item Ampliar la evaluación con otras relaciones (género, verbo y sustantivo), con la posición de la respuesta esperada y con pares de palabras similares revisados por personas.
+  \item Usar los vectores en la aplicación planteada en la Sección~\ref{sec:descripcion}: un buscador de artículos parecidos dentro de los reglamentos de la ESPOCH, como primer paso hacia un sistema RAG \cite{lewis2020rag}.
+  \item Explorar vectores con subpalabras, como FastText \cite{bojanowski2017enriching}, para representar palabras que no aparecen en el corpus.
+\end{itemize}
+
+\bibliographystyle{IEEEtran}
+\bibliography{referencias}
+
+\appendix
+\section{Roles y aporte de cada integrante}
+
+\begin{table}[htbp]
+\caption{Roles y aporte de cada integrante}
+\centering
+\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash\hyphenpenalty=10000}p{0.36\linewidth}>{\raggedright\arraybackslash}p{0.58\linewidth}@{}}
+\toprule
+Integrante y rol & Aporte \\
+\midrule
+Nuria Alejandra Velez Bravo \newline \emph{Coordinación} & Informe: Resumen. Introducción. Descripción y usos (C1). Fundamento y ejemplo a mano (C2). Referencias. \\
+Neyser Alejandro Villena Ponce \newline \emph{Metodología e integración} & Informe: Metodología. Discusión y conclusiones. Integración del texto de todos. \\
+Sariri Suyu Saransig Vasquez \newline \emph{Implementación} & Clase \texttt{Word2VecPropio} con su historial (C3). Informe: Implementación. \\
+Jhonatan David Guanulema Chuqui \newline \emph{Datos y verificación} & Creación del repositorio y README. Corpus y preprocesamiento. Pruebas unitarias y conteo de parámetros (C4). Informe: Datos y Verificación. \\
+Dennis Israel Uquillas Carrillo \newline \emph{Experimentación} & Experimentos con varias semillas y gráficas (C5). Informe: Experimentos y resultados. \\
+Sebastián Josue Yambay Chonillo \newline \emph{Simulador} & Simulador en Streamlit y cuaderno de demostración (C6). Informe: Simulador. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent\textbf{Repositorio:}\\ \url{https://github.com/SANDMANDARKBOSS/word2vec-grupo6}
+
+\end{document}
