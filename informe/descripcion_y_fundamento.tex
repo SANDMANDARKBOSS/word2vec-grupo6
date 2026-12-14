@@ -1,0 +1,271 @@
+% Secciones C1 (Descripción y usos del modelo) y C2 (Fundamento teórico)
+% Autora: Nuria Alejandra Velez Bravo
+
+\section{Descripción y usos del modelo}
+\label{sec:descripcion}
+
+\subsection{Qué hace el modelo}
+Word2Vec convierte cada palabra en una lista de números. A esa lista se le llama vector o embedding. El modelo aprende estos vectores de forma que las palabras que aparecen en contextos parecidos quedan cerca. Nadie le dice qué significa cada palabra. Lo aprende solo leyendo texto.
+
+Un ejemplo ayuda a verlo. Pensemos en estas dos oraciones: ``el estudiante entregó el informe'' y ``el alumno entregó el informe''. Las palabras \emph{estudiante} y \emph{alumno} tienen los mismos vecinos. Por eso el modelo les da vectores parecidos. Con estos vectores también se pueden hacer analogías. Un caso conocido es que el vector de \emph{rey} menos \emph{hombre} más \emph{mujer} queda cerca de \emph{reina} \cite{mikolov2013efficient}. La Figura~\ref{fig:analogia} muestra esta idea en dos dimensiones. La flecha que va de \emph{hombre} a \emph{mujer} es casi igual a la que va de \emph{rey} a \emph{reina}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.9, every node/.style={font=\footnotesize}]
+\draw[->, gray] (0,0) -- (5.2,0) node[right] {$x_1$};
+\draw[->, gray] (0,0) -- (0,3.4) node[above] {$x_2$};
+\foreach \n/\x/\y in {hombre/0.8/0.8, mujer/2.4/1.3, rey/1.6/2.4, reina/3.2/2.9}{\fill[teal] (\x,\y) circle (2pt) node[above left] {\n};}
+\draw[-{Stealth}, orange, thick] (0.8,0.8) -- (2.4,1.3);
+\draw[-{Stealth}, orange, thick] (1.6,2.4) -- (3.2,2.9);
+\foreach \n/\x/\y in {gato/4.2/0.6, perro/4.7/0.9}{\fill[blue!60] (\x,\y) circle (2pt) node[above] {\n};}
+\end{tikzpicture}
+\caption{Idea de una analogía con vectores en dos dimensiones (dibujo ilustrativo y no datos reales).}
+\Description{Puntos de hombre, mujer, rey y reina. Dos flechas paralelas unen hombre con mujer y rey con reina. Gato y perro están juntos en otra zona.}
+\label{fig:analogia}
+\end{figure}
+
+También se ve que \emph{gato} y \emph{perro} quedan juntos y lejos de las otras palabras. Esto pasa porque aparecen en oraciones parecidas.
+
+\subsection{Tipo de aprendizaje y tipo de problema}
+Word2Vec pertenece al aprendizaje autosupervisado. El modelo crea su propia tarea a partir del texto. Esa tarea es adivinar las palabras que rodean a otra. Ninguna persona tiene que poner etiquetas. El problema que resuelve es el aprendizaje de representaciones. La tarea de adivinar vecinos es solo un pretexto. Lo que de verdad interesa son los vectores que quedan al final.
+
+\subsection{Dos variantes: skip-gram y CBOW}
+Word2Vec tiene dos variantes \cite{mikolov2013efficient}. En CBOW el modelo mira las palabras de alrededor y trata de adivinar la palabra del centro. En skip-gram pasa al revés. El modelo mira la palabra del centro y trata de adivinar las palabras de alrededor. CBOW es un poco más rápido. Skip-gram suele dar mejores vectores para palabras poco frecuentes. En este trabajo usamos skip-gram porque es la variante que pide la guía y porque nuestro corpus es pequeño.
+
+\subsection{Entrada y salida}
+La entrada es un corpus de texto sin etiquetas. En nuestro caso es texto en español. La salida es una tabla con un vector por cada palabra del vocabulario. Si el vocabulario tiene $V$ palabras y cada vector tiene $d$ números la tabla mide $V \times d$. La Figura~\ref{fig:entrada_salida} resume el proceso.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=0.45cm, every node/.style={font=\footnotesize}, caja/.style={draw, rounded corners, align=center, minimum height=0.9cm, text width=1.75cm}]
+\node[caja, fill=blue!10] (a) {Texto sin etiquetas};
+\node[caja, fill=orange!15, right=of a] (b) {Pares (central y contexto)};
+\node[caja, fill=green!12, right=of b] (c) {Vectores $V \times d$};
+\draw[-{Stealth}] (a) -- (b);
+\draw[-{Stealth}] (b) -- (c);
+\end{tikzpicture}
+\caption{Qué recibe y qué entrega Word2Vec.}
+\Description{Tres cajas unidas por flechas: texto sin etiquetas, pares de palabras y vectores.}
+\label{fig:entrada_salida}
+\end{figure}
+
+\subsection{Aplicaciones reales}
+\begin{itemize}
+  \item \textbf{Recomendaciones en Airbnb.} La empresa usó la idea de skip-gram con las secuencias de anuncios que ve cada usuario. Así aprendió vectores de alojamientos y los usó para mostrar resultados más parecidos a lo que busca cada persona \cite{grbovic2018airbnb}.
+  \item \textbf{Ingeniería de software.} Se han usado vectores de palabras para encontrar reportes de errores duplicados en sistemas de seguimiento de incidencias. Esto ahorra trabajo a los equipos que revisan esos reportes \cite{budhiraja2018dwen}.
+  \item \textbf{Búsqueda por significado.} Los vectores permiten encontrar textos parecidos aunque no usen las mismas palabras. Esta idea es la base de la búsqueda en los sistemas RAG que vimos en clase.
+  \item \textbf{Propuesta local.} Con nuestro modelo se podría hacer un buscador de artículos parecidos dentro de los reglamentos de la ESPOCH.
+\end{itemize}
+
+\subsection{Comparación con otros modelos de vectores}
+Word2Vec no es el único modelo de vectores de palabras. La Tabla~\ref{tab:comparacion} lo compara con dos modelos muy conocidos.
+
+\begin{table}[htbp]
+\caption{Comparación de Word2Vec con otros modelos de vectores}
+\label{tab:comparacion}
+\centering
+\small
+\begin{tabular}{@{}p{0.2\linewidth}p{0.34\linewidth}p{0.34\linewidth}@{}}
+\toprule
+Modelo & Cómo aprende & Punto fuerte \\
+\midrule
+Word2Vec \cite{mikolov2013distributed} & Predice vecinos dentro de una ventana & Simple y rápido \\
+GloVe \cite{pennington2014glove} & Usa la tabla de conteos de palabras que aparecen juntas en todo el corpus & Aprovecha la estadística global \\
+fastText \cite{bojanowski2017enriching} & Igual que skip-gram pero con partes de palabras & Da vectores a palabras nuevas \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cuándo conviene usarlo y cuándo no}
+Conviene cuando hay mucho texto pero no hay etiquetas. También cuando se necesitan vectores livianos y rápidos de entrenar. Sirve para medir qué tan parecidas son dos palabras y como base para clasificar o buscar textos.
+
+No conviene cuando el corpus es muy pequeño porque los vectores salen con mucho ruido. Tampoco cuando una palabra tiene varios significados. Por ejemplo \emph{banco} tiene un solo vector aunque puede ser un asiento o una institución. Las palabras que no estaban en el corpus no tienen vector. Además el modelo no entiende el orden completo de una oración. El supuesto principal es que el significado de una palabra se puede deducir de las palabras que la rodean. La Tabla~\ref{tab:ventajas} resume las ventajas y limitaciones.
+
+\begin{table}[htbp]
+\caption{Ventajas y limitaciones de Word2Vec}
+\label{tab:ventajas}
+\centering
+\small
+\begin{tabular}{@{}p{0.44\linewidth}p{0.44\linewidth}@{}}
+\toprule
+Ventajas & Limitaciones \\
+\midrule
+No necesita etiquetas & Un solo vector por palabra \\
+Entrena rápido & No tiene vectores para palabras nuevas \\
+Vectores pequeños & Necesita bastante texto \\
+Permite analogías & No entiende el orden de la oración \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Fundamento teórico}
+\label{sec:fundamento}
+
+\subsection{Hipótesis distribucional}
+La base de Word2Vec es la hipótesis distribucional. Harris propuso que las palabras con distribuciones parecidas tienen significados parecidos \cite{harris1954distributional}. Firth lo resumió con la idea de que una palabra se conoce por las palabras que la acompañan \cite{firth1957synopsis}.
+
+\subsection{Modelo skip-gram}
+Skip-gram recorre el texto palabra por palabra. A la palabra actual la llamamos palabra central. Alrededor de ella tomamos una ventana de tamaño $m$. Con cada palabra dentro de la ventana formamos un par (central y contexto). Por ejemplo con $m=1$ la oración ``el estudiante entregó el informe'' da para la palabra \emph{entregó} los pares (entregó y estudiante) y (entregó y el). La Figura~\ref{fig:ventana} muestra este caso.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[every node/.style={font=\footnotesize}, p/.style={draw, rounded corners, minimum width=1.25cm, minimum height=0.6cm}]
+\node[p] (w1) at (0,0) {el};
+\node[p, fill=orange!25] (w2) at (1.4,0) {estudiante};
+\node[p, fill=teal!30] (w3) at (2.8,0) {entregó};
+\node[p, fill=orange!25] (w4) at (4.2,0) {el};
+\node[p] (w5) at (5.6,0) {informe};
+\draw[-{Stealth}] (w3.north) to[bend right=40] (w2.north);
+\draw[-{Stealth}] (w3.north) to[bend left=40] (w4.north);
+\node[below=0.1cm of w3] {central};
+\node[below=0.1cm of w2] {contexto};
+\node[below=0.1cm of w4] {contexto};
+\end{tikzpicture}
+\caption{Ventana de tamaño 1 alrededor de la palabra central.}
+\Description{Cinco palabras en fila. La del centro tiene flechas hacia sus dos vecinas.}
+\label{fig:ventana}
+\end{figure}
+
+El modelo aprende dos matrices. La matriz de entrada guarda un vector $v$ para cada palabra cuando es central. La matriz de salida guarda un vector $u$ para cada palabra cuando es contexto. Al final usamos la matriz de entrada como los embeddings.
+
+Lo ideal sería que el modelo calcule la probabilidad de cada palabra de contexto con una función softmax:
+\begin{equation}
+p(o \mid c) = \frac{\exp(u_o^\top v_c)}{\sum_{w=1}^{V} \exp(u_w^\top v_c)}
+\label{eq:softmax}
+\end{equation}
+El problema está en el denominador. Para cada par hay que sumar sobre todas las palabras del vocabulario. Si el vocabulario tiene 50\,000 palabras eso es muy lento.
+
+\subsection{Muestreo negativo}
+Comparar cada palabra con todo el vocabulario cuesta mucho. Por eso se usa muestreo negativo \cite{mikolov2013distributed}. Para cada par real se sortean $K$ palabras al azar que hacen de ruido. El modelo busca maximizar:
+\begin{equation}
+\log \sigma(u_o^\top v_c) + \sum_{k=1}^{K} \log \sigma(-u_k^\top v_c)
+\label{eq:sgns}
+\end{equation}
+Aquí $v_c$ es el vector de la palabra central. $u_o$ es el vector del contexto real. $u_k$ son los vectores de las palabras de ruido. La función $\sigma(x) = 1/(1+e^{-x})$ es la sigmoide. El primer término acerca la palabra central a su contexto real. El segundo la aleja de las palabras de ruido. En la práctica se minimiza el negativo de \eqref{eq:sgns} con descenso por gradiente. Así el costo de cada par ya no depende de $V$ sino de $K$. Goldberg y Levy explican con detalle cómo se llega a esta fórmula \cite{goldberg2014word2vec}.
+
+Las palabras de ruido no se sortean con la frecuencia normal. Se usa la frecuencia elevada a $3/4$:
+\begin{equation}
+P_n(w) = \frac{f(w)^{3/4}}{\sum_{w'} f(w')^{3/4}}
+\end{equation}
+Así las palabras raras tienen un poco más de oportunidad de salir \cite{mikolov2013distributed}.
+
+\subsection{Gradientes}
+Llamamos $L$ a la pérdida de un par. Es el negativo de \eqref{eq:sgns}. Usamos que la derivada de $\log \sigma(x)$ es $1-\sigma(x)$. Con eso salen tres gradientes:
+\begin{align}
+\frac{\partial L}{\partial v_c} &= (\sigma(u_o^\top v_c)-1)\,u_o + \sum_{k=1}^{K} \sigma(u_k^\top v_c)\,u_k \\
+\frac{\partial L}{\partial u_o} &= (\sigma(u_o^\top v_c)-1)\,v_c \\
+\frac{\partial L}{\partial u_k} &= \sigma(u_k^\top v_c)\,v_c
+\end{align}
+Cada vector se actualiza restando la tasa de aprendizaje $\eta$ por su gradiente. Solo cambian los vectores de las palabras que participan en el par. Eso hace que cada paso sea muy barato.
+
+\subsection{Submuestreo de palabras frecuentes}
+Palabras como \emph{el} o \emph{de} aparecen muchísimo y aportan poca información. Por eso cada aparición de una palabra $w$ se descarta con probabilidad:
+\begin{equation}
+P(\text{descartar } w) = 1 - \sqrt{\frac{t}{f(w)}}
+\end{equation}
+donde $f(w)$ es la frecuencia relativa de la palabra y $t$ es un umbral pequeño como $10^{-5}$ \cite{mikolov2013distributed}.
+
+\subsection{Similitud coseno y analogías}
+Para saber qué tan parecidas son dos palabras usamos la similitud coseno:
+\begin{equation}
+\cos(a,b) = \frac{a \cdot b}{\lVert a \rVert \, \lVert b \rVert}
+\end{equation}
+Para una analogía del tipo $a$ es a $b$ como $c$ es a $x$ buscamos la palabra cuyo vector esté más cerca de $v_b - v_a + v_c$ \cite{mikolov2013efficient}.
+
+\subsection{Algoritmo completo}
+El entrenamiento sigue estos pasos:
+\begin{enumerate}
+  \item Contar cuántas veces aparece cada palabra y armar el vocabulario.
+  \item Calcular la distribución de ruido $P_n(w)$.
+  \item Llenar la matriz de entrada con números pequeños al azar y la de salida con ceros.
+  \item En cada época recorrer el corpus y aplicar el submuestreo.
+  \item Para cada palabra central formar los pares con su ventana.
+  \item Para cada par sortear $K$ palabras de ruido.
+  \item Calcular los gradientes y actualizar los vectores.
+  \item Guardar la pérdida media de la época.
+\end{enumerate}
+
+\subsection{Número de parámetros}
+El modelo aprende dos matrices de tamaño $V \times d$. Por eso el número de parámetros es $2 \times V \times d$. Por ejemplo con 5\,000 palabras y vectores de 100 números el modelo aprende 1\,000\,000 de parámetros. El número real de nuestro modelo se muestra en la sección de Verificación.
+
+\subsection{Notación}
+La Tabla~\ref{tab:notacion} resume los símbolos que usamos.
+
+\begin{table}[htbp]
+\caption{Notación}
+\label{tab:notacion}
+\centering
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Símbolo & Significado \\
+\midrule
+$V$ & Tamaño del vocabulario \\
+$d$ & Dimensión de los vectores \\
+$m$ & Tamaño de la ventana \\
+$K$ & Número de palabras de ruido \\
+$v_c$ & Vector de la palabra central \\
+$u_o$ & Vector del contexto real \\
+$u_k$ & Vector de una palabra de ruido \\
+$\eta$ & Tasa de aprendizaje \\
+$t$ & Umbral del submuestreo \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Ejemplo resuelto a mano}
+Tomamos el corpus ``el gato come pescado'' con ventana 1. Usamos vectores de dimensión $d=2$ y una sola palabra de ruido ($K=1$). La tasa de aprendizaje es $\eta=0{,}5$. Hacemos una iteración con el par (gato y come). La palabra de ruido que salió en el sorteo es \emph{mesa}. Los vectores iniciales son $v_{\text{gato}}=(0{,}2;\ 0{,}1)$ y $u_{\text{come}}=(0{,}3;\ -0{,}1)$ y $u_{\text{mesa}}=(-0{,}2;\ 0{,}4)$. La Tabla~\ref{tab:ejemplo} muestra los pasos.
+
+\begin{table}[htbp]
+\caption{Una iteración del ejemplo resuelto a mano}
+\label{tab:ejemplo}
+\centering
+\small
+\begin{tabular}{@{}p{0.42\linewidth}p{0.5\linewidth}@{}}
+\toprule
+Paso & Resultado \\
+\midrule
+Producto $u_{\text{come}}^\top v_{\text{gato}}$ & $0{,}06 - 0{,}01 = 0{,}05$ \\
+Producto $u_{\text{mesa}}^\top v_{\text{gato}}$ & $-0{,}04 + 0{,}04 = 0{,}00$ \\
+$\sigma(0{,}05)$ y $\sigma(0{,}00)$ & $0{,}5125$ y $0{,}5000$ \\
+Pérdida inicial & $-[\ln 0{,}5125 + \ln 0{,}5000] = 1{,}3616$ \\
+Gradiente para $v_{\text{gato}}$ & $(\sigma-1)\,u_{\text{come}} + \sigma\,u_{\text{mesa}} = (-0{,}2463;\ 0{,}2488)$ \\
+Nuevo $v_{\text{gato}}$ & $(0{,}3231;\ -0{,}0244)$ \\
+Nuevo $u_{\text{come}}$ & $(0{,}3488;\ -0{,}0756)$ \\
+Nuevo $u_{\text{mesa}}$ & $(-0{,}2500;\ 0{,}3750)$ \\
+Pérdida después & $1{,}2867$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Para actualizar se usan estas reglas. El vector central cambia con $v_c \leftarrow v_c - \eta\,[(\sigma(u_o^\top v_c)-1)\,u_o + \sigma(u_k^\top v_c)\,u_k]$. El contexto real cambia con $u_o \leftarrow u_o - \eta\,(\sigma(u_o^\top v_c)-1)\,v_c$. La palabra de ruido cambia con $u_k \leftarrow u_k - \eta\,\sigma(u_k^\top v_c)\,v_c$. Después de una sola iteración la pérdida bajó de 1,3616 a 1,2867. Eso es lo que esperábamos. La palabra \emph{gato} se acercó a \emph{come} y se alejó de \emph{mesa}.
+
+\subsection{Segunda iteración}
+Seguimos con el otro vecino de \emph{gato}. El nuevo par es (gato y el). Partimos del vector de \emph{gato} que salió de la primera iteración. Los vectores iniciales de las otras palabras son $u_{\text{el}}=(0{,}1;\ 0{,}2)$ y $u_{\text{pescado}}=(-0{,}1;\ -0{,}3)$. Esta vez la palabra de ruido sorteada es \emph{pescado}. La Tabla~\ref{tab:ejemplo2} muestra los resultados.
+
+\begin{table}[htbp]
+\caption{Segunda iteración del ejemplo}
+\label{tab:ejemplo2}
+\centering
+\small
+\begin{tabular}{@{}p{0.42\linewidth}p{0.5\linewidth}@{}}
+\toprule
+Paso & Resultado \\
+\midrule
+Producto $u_{\text{el}}^\top v_{\text{gato}}$ & $0{,}0274$ \\
+Producto $u_{\text{pescado}}^\top v_{\text{gato}}$ & $-0{,}0250$ \\
+$\sigma$ de cada producto & $0{,}5069$ y $0{,}4938$ \\
+Pérdida inicial & $1{,}3602$ \\
+Gradiente para $v_{\text{gato}}$ & $(-0{,}0987;\ -0{,}2468)$ \\
+Nuevo $v_{\text{gato}}$ & $(0{,}3725;\ 0{,}0990)$ \\
+Nuevo $u_{\text{el}}$ & $(0{,}1797;\ 0{,}1940)$ \\
+Nuevo $u_{\text{pescado}}$ & $(-0{,}1798;\ -0{,}2940)$ \\
+Pérdida después & $1{,}2973$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Otra vez la pérdida bajó. Con estas dos iteraciones se ve la idea del modelo. La palabra central se acerca poco a poco a sus vecinos reales y se aleja de las palabras de ruido. Si esto se repite millones de veces las palabras con vecinos parecidos terminan con vectores parecidos. Estos mismos números los usa el equipo para comprobar que el código está bien.
+
+\subsection{Supuestos y limitaciones}
+El modelo supone que el contexto cercano basta para captar el significado. También supone que cada palabra tiene un solo significado. La calidad depende mucho del tamaño del corpus y de los hiperparámetros. Además el resultado cambia un poco con la semilla porque la inicialización y el sorteo de ruido son aleatorios.
